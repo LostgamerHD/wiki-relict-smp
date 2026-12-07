@@ -78,4 +78,15 @@
 /* V11.10: restrained occupation identity, compact metadata */
 .member-card{gap:8px;padding:22px}.member-card .member-bio{margin:8px 0;line-height:1.6}.profile-meta{display:flex;flex-wrap:wrap;gap:8px 22px;padding:12px 0 2px;margin-top:8px;border-top:1px solid #62527d66}.profile-meta>div{display:grid;gap:3px;min-width:85px}.profile-meta small{font-size:10px;text-transform:uppercase;letter-spacing:.1em;color:var(--job,#b6a4ce)}.profile-meta span{font-size:13px;color:#eee5f6;overflow-wrap:anywhere}
 .occupation-card[data-occupation]{border:1px solid color-mix(in srgb,var(--job,#62527d) 40%,#30263d);border-radius:12px;box-shadow:none;background:radial-gradient(ellipse at 95% 35%,color-mix(in srgb,var(--job,#62527d) 9%,#171224),#171224 72%)}
-.occupation-card[data-occupation]:before{font-size:100px;opacity:.075;right:5%;top:12%;animation:none}
+.occupation-card[data-occupation]:before{font-size:100px;opacity:.075;right:5%;top:12%;animation:relict-crest-drift 6s ease-in-out infinite}
+
+/* V11.11: restrained ambient motion, independent of avatar cosmetics */
+@keyframes relict-crest-drift{0%,100%{transform:translateY(0);opacity:.075}50%{transform:translateY(-5px);opacity:.14}}
+@keyframes relict-forge-glow{0%,100%{opacity:.07;filter:drop-shadow(0 0 2px var(--job))}50%{opacity:.18;filter:drop-shadow(0 0 10px var(--job))}}
+.occupation-card[data-occupation="Blacksmith"]:before,.occupation-card[data-occupation="Heretic"]:before{animation-name:relict-forge-glow}
+.occupation-card[data-occupation]{overflow:visible}
+.avatar-wrap,.avatar-fx{overflow:visible}
+.avatar-fx{display:block;z-index:3}
+.no-avatar-motion .avatar-fx{display:none}
+.no-avatar-motion .occupation-card[data-occupation]:before{animation:none}
+@media(prefers-reduced-motion:reduce){.avatar-fx{display:none}.occupation-card[data-occupation]:before{animation:none}}
