@@ -1,0 +1,11 @@
+# Relict SMP V11 — incremental forum patch
+
+1. Extract this ZIP into the root of your existing V10 GitHub repository. Keep the existing assets and scripts. Commit all patch files, including `functions/api/forum.js`.
+2. In Cloudflare, create a D1 database named `relict-forum`. Open its console and execute the contents of `forum-schema.sql` (or use `npx wrangler d1 execute relict-forum --remote --file=forum-schema.sql`).
+3. In your Pages project settings, add a D1 binding named `FORUM_DB` pointing to that database. Configure production and preview separately if needed. Add an encrypted secret named `FORUM_SETUP_SECRET` with a fresh random value (at least 32 characters). Never commit it.
+4. Redeploy via GitHub. The build output must include the website root; Pages Functions must be in the repository root `functions` directory. Direct static ZIP deployment is not sufficient for this backend.
+5. Open `https://YOUR-SITE/forum.html?setup=1`. Enter JayTsaa, a NEW unique password of at least 12 characters, and the setup secret. Save the recovery code privately. Remove the setup secret in Cloudflare and redeploy after successful setup. Then sign in normally. JayTsaa is reserved from public registration.
+6. Register a separate test account, approve it from Administration, and test posting, images, alliances, private messages, recovery and moderation before inviting players.
+
+## Scope and limitations
+This is an initial forum implementation, not a production security audit. It uses D1 for images (900 KB per image, not R2), and image URLs are public to anyone who knows them; do not upload confidential images even in private messages. Private message text and alliance thread text are access controlled. There is no email, Turnstile, automated image moderation, storage quota per account, notifications, polls, subscriptions, dedicated alliance banners, invitation workflow, or exclusive cosmetic grants yet. Search filters the latest 200 visible threads. Avatar frames are CSS borders, not custom pixel artwork. Profiles are self-reported, not synced with Minecraft. Forum text is plain text. Recovery codes are shown once; admin reset generates a replacement code to deliver privately. No live Cloudflare deployment has been tested. Review platform quotas and privacy obligations before public use.
