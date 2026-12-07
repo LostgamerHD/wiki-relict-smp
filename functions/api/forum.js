@@ -2,17 +2,21 @@ const enc=new TextEncoder();
 const hex=b=>Array.from(new Uint8Array(b),x=>x.toString(16).padStart(2,'0')).join('');
 const random=()=>hex(crypto.getRandomValues(new Uint8Array(32)));
 async function digest(s){return hex(await crypto.subtle.digest('SHA-256',enc.encode(s)))}
-async function hash(p,s=random()){const k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return s+':'+hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(s),iterations:600000},k,256))}
-async function verify(p,h){return h && await hash(p,h.split(':')[0])===h}
+// Workers Web Crypto supports at most 100,000 PBKDF2 iterations per call.
+const rounds=100000;
+async function derive(p,s,n){const k=await crypto.subtle.importKey('raw',enc.encode(p),'PBKDF2',false,['deriveBits']);return hex(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt:enc.encode(s),iterations:n},k,256))}
+async function hash(p,s=random()){return `pbkdf2-sha256:${rounds}:${s}:${await derive(p,s,rounds)}`}
+function equal(a,b){if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.length;i++)d|=a.charCodeAt(i)^b.charCodeAt(i);return d===0}
+async function verify(p,h){if(!h)return false;const parts=h.split(':');if(parts.length===2)fail('Legacy password: use your recovery code or contact the administrator',409);if(parts.length!==4||parts[0]!=='pbkdf2-sha256'||parts[1]!==String(rounds))return false;return equal(await derive(p,parts[2],rounds),parts[3])}
 const json=(v,status=200,headers={})=>new Response(JSON.stringify(v),{status,headers:{'Content-Type':'application/json','Cache-Control':'no-store',...headers}});
 const fail=(s,status=400)=>{throw {s,status}};
 const clean=(s,n=4000)=>String(s??'').trim().slice(0,n);
 const rings=['None','Pride','Greed','Lust','Wrath','Sloth','Envy','Gluttony'], origins=['None','Predator','Savagery','Brute','Stalker'],frames=['Classic','Royal','Infernal','Spectral','Corrupted','Emerald','Celestial'];
 const cats=['Announcements','General Discussion','Combat & Rings','Settlements & Politics','Marketplace','Suggestions & Feedback','Bug Reports'];
-export async function onRequest({request:r,env}){try{
+export async function onRequest({request:r,env}){let action="unknown",stage="initialization";try{
 const db=env.FORUM_DB;if(!db)fail('Database binding FORUM_DB missing',503);
 const q=(s,...a)=>db.prepare(s).bind(...a), one=(s,...a)=>q(s,...a).first(), all=async(s,...a)=>(await q(s,...a).all()).results, run=(s,...a)=>q(s,...a).run();
-const url=new URL(r.url), action=url.searchParams.get('action')||'home';
+const url=new URL(r.url);action=url.searchParams.get('action')||'home';
 if(r.method==='POST' && r.headers.get('Origin')!==url.origin)fail('Invalid origin',403);
 const token=(r.headers.get('Cookie')||'').match(/(?:^|; )relict_session=([a-f0-9]+)/)?.[1];
 let me=token?await one('SELECT u.* FROM users u JOIN sessions s ON s.uid=u.id WHERE s.token=? AND s.expires>?',await digest(token),Date.now()):null;
@@ -34,7 +38,7 @@ if(action==='upload'){auth();const f=(await r.formData()).get('image');if(!f||f.
 const b=await r.json(), name=clean(b.name,24), password=String(b.password||'');
 const image=async()=>{if(!b.image)return '';if(!await one('SELECT id FROM images WHERE id=? AND uid=?',b.image,me.id))fail('Invalid image');return b.image};
 if(['register','login','recover','bootstrap'].includes(action)){const key=await digest((r.headers.get('CF-Connecting-IP')||'unknown')+':'+action);await run('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END,expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',key,Date.now()+900000,Date.now(),Date.now());if((await one('SELECT count FROM attempts WHERE key=?',key)).count>8)fail('Try again in 15 minutes',429)}
-if(action==='register'||action==='bootstrap'){if(!/^[A-Za-z0-9_]{3,24}$/.test(name)||password.length<12||password.length>128)fail('Username 3–24 letters/numbers/underscore; password 12–128 characters');const boot=action==='bootstrap';if(boot&&(!env.FORUM_SETUP_SECRET||b.secret!==env.FORUM_SETUP_SECRET||name!=='JayTsaa'))fail('Invalid setup secret',403);if(!boot&&name.toLowerCase()==='jaytsaa')fail('Reserved username');const recovery=random();await run('INSERT INTO users(name,password,recovery,role,status) VALUES(?,?,?,?,?)',name,await hash(password),await digest(recovery),boot?'admin':'member',boot?'active':'pending');return json({recovery,pending:!boot})}
+if(action==='register'||action==='bootstrap'){if(!/^[A-Za-z0-9_]{3,24}$/.test(name)||password.length<12||password.length>128)fail('Username 3–24 letters/numbers/underscore; password 12–128 characters');const boot=action==='bootstrap';if(boot&&(!env.FORUM_SETUP_SECRET||b.secret!==env.FORUM_SETUP_SECRET||name!=='JayTsaa'))fail('Invalid setup secret',403);if(!boot&&name.toLowerCase()==='jaytsaa')fail('Reserved username');stage='account lookup';if(await one('SELECT id FROM users WHERE name=?',name))fail('Username already exists',409);const recovery=random();stage='password hashing';const hashed=await hash(password);stage='account insertion';await run('INSERT INTO users(name,password,recovery,role,status) VALUES(?,?,?,?,?)',name,hashed,await digest(recovery),boot?'admin':'member',boot?'active':'pending');return json({recovery,pending:!boot})}
 if(action==='login'){const u=await one('SELECT * FROM users WHERE name=?',name);if(password.length>128||!u||!await verify(password,u.password))fail('Invalid credentials',401);if(u.status!=='active')fail('Account awaiting approval or suspended',403);const t=random();await run('INSERT INTO sessions VALUES(?,?,?)',await digest(t),u.id,Date.now()+604800000);return json({ok:true},200,{'Set-Cookie':`relict_session=${t}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`})}
 if(action==='recover'){const u=await one('SELECT * FROM users WHERE name=?',name);if(!u||await digest(String(b.recovery))!==u.recovery||password.length<12||password.length>128)fail('Invalid recovery details');const recovery=random();await db.batch([q('UPDATE users SET password=?,recovery=? WHERE id=?',await hash(password),await digest(recovery),u.id),q('DELETE FROM sessions WHERE uid=?',u.id)]);return json({recovery})}
 auth();
@@ -58,4 +62,4 @@ else if(action==='reset'){owner();const recovery=random();await db.batch([q("UPD
 else if(action==='dismiss'){staff();await run('DELETE FROM reports WHERE id=?',b.id)}
 else if(action==='dissolve'){owner();await db.batch([q('DELETE FROM membership WHERE aid=?',b.id),q('DELETE FROM diplomacy WHERE a=? OR b=?',b.id,b.id),q('DELETE FROM replies WHERE tid IN (SELECT id FROM threads WHERE aid=?)',b.id),q('DELETE FROM threads WHERE aid=?',b.id),q('DELETE FROM alliances WHERE id=?',b.id)])}
 else fail('Unknown action',404);return json({ok:true});
-}catch(e){return json({error:e.s||'Request failed (duplicate name, invalid data or database error).'},e.status||400)}}
+}catch(e){if(e.s)return json({error:e.s},e.status||400);const ref=random().slice(0,12);console.error(JSON.stringify({event:'forum_error',ref,action,stage,type:e.name||'Error',message:String(e.message||'Unknown error').replace(/\b[0-9a-f]{32,}\b/gi,'[redacted]').slice(0,300)}));return json({error:`Server error during ${stage} (${ref}). Check Worker logs.`},500)}}
