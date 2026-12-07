@@ -34,3 +34,5 @@
 .avatar-fx[data-effect=gluttony1] i{animation-name:absorb;animation-duration:2.7s}
 .avatar-fx[data-effect=gluttony2] i{animation-name:burst;animation-duration:2.7s}
 .avatar-fx[data-effect=pride0] i:not(:first-child),.avatar-fx[data-effect=pride1] i:not(:first-child){display:none}.avatar-fx[data-effect=pride0] i:first-child,.avatar-fx[data-effect=pride1] i:first-child{left:34%;top:-12%;font-size:28px;transform:none;animation-name:pulse}.avatar-fx[data-effect=sloth0] i{font-size:20px}.avatar-fx[data-effect=envy0] i{font-size:22px}.avatar-fx[data-effect=gluttony0] i{font-size:20px}.avatar-fx[data-effect=wrath0] i{font-size:18px}
+
+.rp-seal{display:inline-block;border:2px solid #d5a56a;border-radius:50%;padding:12px;background:#632633;color:#f6d5a0;margin:8px}
