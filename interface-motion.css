@@ -1,0 +1,14 @@
+/* V11.13 Living Interface — independent of character cosmetics */
+:root{--ui-motion:180ms;--ui-ease:cubic-bezier(.2,.7,.25,1)}
+button,a,input,select,textarea{transition:background-color var(--ui-motion),border-color var(--ui-motion),color var(--ui-motion),box-shadow var(--ui-motion),opacity var(--ui-motion)}
+button:not(:disabled),header nav a{cursor:pointer}button:not(:disabled):active{transform:translateY(1px)}
+header nav a:hover,.forum button:not(:disabled):hover{filter:brightness(1.13)}
+:focus-visible{outline:2px solid #d6b66e;outline-offset:3px}
+.forum .fpanel{transition:border-color .22s,box-shadow .22s}.forum .fpanel:hover{box-shadow:0 4px 20px #0003}
+#forum-nav button[aria-current=page]{border-color:#d6b66e;background:#392c40;box-shadow:inset 0 -2px #d6b66e}
+.view-enter{animation:relict-enter .28s var(--ui-ease) both}@keyframes relict-enter{from{opacity:0;transform:translateY(7px)}to{opacity:1;transform:translateY(0)}}
+.thread-votes button{transition:transform .18s,background-color .18s,border-color .18s}.thread-votes button:not(:disabled):hover{transform:translateY(-2px)}.thread-votes button:not(:disabled):active{transform:scale(.92)}.thread-votes .vote-selected{animation:relict-vote .32s ease-out;border-color:#d6b66e}@keyframes relict-vote{0%{transform:scale(.92)}55%{transform:scale(1.13)}100%{transform:scale(1)}}
+.relict-loader[hidden]{display:none!important}.relict-loader{position:fixed;bottom:24px;right:24px;z-index:1000;display:flex;align-items:center;gap:12px;padding:12px 18px;background:#1a1525;border:1px solid #a68a58;border-radius:8px;box-shadow:0 6px 24px #0008;color:#e5d6b6;animation:relict-enter .2s ease-out;pointer-events:none}.relict-loader img{width:36px;height:36px;image-rendering:pixelated;animation:relict-coin 1.15s ease-in-out infinite}@keyframes relict-coin{0%,100%{transform:translateY(0) rotateY(0)}50%{transform:translateY(-5px) rotateY(180deg)}}
+header nav.open{animation:relict-enter .22s ease-out}
+.no-avatar-motion .view-enter,.no-avatar-motion .relict-loader,.no-avatar-motion .relict-loader img,.no-avatar-motion .vote-selected,.no-avatar-motion header nav.open{animation:none!important}
+@media(prefers-reduced-motion:reduce){.view-enter,.relict-loader,.relict-loader img,.thread-votes .vote-selected,header nav.open{animation:none!important}button,a,input,select,textarea,.forum .fpanel{transition:none!important}.thread-votes button:hover{transform:none}}
