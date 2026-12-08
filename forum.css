@@ -90,3 +90,6 @@
 .no-avatar-motion .avatar-fx{display:none}
 .no-avatar-motion .occupation-card[data-occupation]:before{animation:none}
 @media(prefers-reduced-motion:reduce){.avatar-fx{display:none}.occupation-card[data-occupation]:before{animation:none}}
+
+/* V11.12 discussion identities */
+.profile-link,.fperson .avatar-wrap[role=link]{cursor:pointer}.profile-link:hover,.profile-link:focus-visible{text-decoration:underline}.thread-occupation{display:block;color:#b9a6cb}.thread-votes{align-items:center;gap:8px}.thread-votes button[aria-pressed=true]{border-color:#c6a2ed;background:#38284a}.thread-votes button:disabled{opacity:.8;cursor:default}.member-selected{outline:2px solid #c6a2ed;outline-offset:3px;scroll-margin-top:100px}.post-date{opacity:.7}.fperson .avatar-wrap:hover,.fperson .avatar-wrap:focus-within{z-index:30}
