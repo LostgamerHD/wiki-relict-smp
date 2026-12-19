@@ -1,0 +1,109 @@
+/* V12 — a connected fantasy field guide and gathering hall. */
+:root{--surface:#211b30;--surface-raised:#2b233b;--line:#5f4b69;--gold:#e4c18a;--text:#f7f4ee;--quiet:#c2b8cf}
+body{color:var(--text);background:radial-gradient(ellipse at 12% 0%,#3c2c50 0,transparent 58%),#171321}
+header{padding:12px clamp(16px,5vw,70px);z-index:100;border-bottom:1px solid #9a805c;background:#211b30f5}
+header nav{gap:clamp(14px,3vw,32px)}
+header nav a,header summary{padding:8px 10px}
+header .navjoin{border:1px solid var(--gold);color:var(--gold);background:#352941}
+.nav-dropdown{position:relative}
+.nav-dropdown summary{list-style:none;cursor:pointer;font-weight:650}.nav-dropdown summary::-webkit-details-marker{display:none}
+.nav-dropdown[open] summary{color:var(--gold)}
+.nav-pop{position:absolute;top:calc(100% + 8px);left:0;min-width:255px;padding:8px;background:#282034;border:1px solid #8b7055;box-shadow:0 12px 35px #08060d88;display:grid;gap:2px;animation:relict-enter .18s ease-out}
+.nav-pop a{display:block;color:var(--text);border-radius:4px}.nav-pop a:hover{background:#3d3049;color:var(--gold)}
+.testing-banner{box-shadow:none;background:#d9bd88}
+.wiki-layout{display:grid;grid-template-columns:235px minmax(0,1fr);gap:clamp(22px,4vw,56px);max-width:1430px;margin:auto;padding:45px 5% 90px}
+.wiki-sidebar{position:sticky;top:85px;align-self:start;display:grid;gap:15px;max-height:calc(100vh - 100px);overflow:auto;padding-right:10px}
+.wiki-sidebar>strong{font-family:Georgia,serif;color:var(--gold);font-size:22px}
+.wiki-sidebar nav{display:grid;position:static;background:none;padding:0;gap:4px;align-items:stretch}
+.wiki-sidebar nav a{padding:10px 12px;border-left:2px solid #5b4868;color:var(--quiet);line-height:1.35}
+.wiki-sidebar nav a:hover,.wiki-sidebar nav a[aria-current=page]{color:var(--gold);background:#352941;border-color:var(--gold)}
+.wiki-sidebar small,.version-note{font-size:.8rem;color:var(--quiet)}
+.wiki-sidebar input,.feed-filter input,.feed-filter select{width:100%;font:inherit;font-size:.88rem;color:var(--text);background:#181421;border:1px solid #786389;border-radius:4px;padding:11px}
+#wiki-results{display:grid;gap:4px;background:#181421;border:1px solid #665377;padding:8px}#wiki-results a{padding:6px;color:var(--gold);font-size:.85rem}#wiki-results a:hover{background:#3b304a}
+.wiki-content{min-width:0;max-width:1050px}
+.wiki-content h1{font-size:clamp(2.35rem,5vw,4.4rem);text-shadow:none;color:var(--gold)}
+.wiki-content h2{font-size:clamp(1.7rem,3vw,2.5rem);color:var(--gold);margin:38px 0 15px}
+.wiki-content h3{font-size:1.25rem;margin:10px 0}
+.wiki-content p,.wiki-content li,.wiki-content dd{color:#d8d0e1}
+.wiki-lead{font-size:1.13rem;max-width:740px}
+.wiki-callout{padding:21px;border:1px solid #957b56;border-left:3px solid var(--gold);background:#262033;margin:22px 0}
+.wiki-callout p:last-child{margin-bottom:0}
+.wiki-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:13px;margin:25px 0}
+.wiki-tile{padding:22px;background:linear-gradient(150deg,#312640,#211b2e);border:1px solid #665377;min-width:0;border-top:2px solid var(--tile-accent,#987e58);transition:transform .18s,border-color .18s,background .18s}
+a.wiki-tile:hover{transform:translateY(-3px);border-color:var(--tile-accent,var(--gold));background:#372b49}
+.wiki-tile img{width:65px;height:65px;object-fit:contain;image-rendering:pixelated;display:block;margin-bottom:8px}
+.wiki-tile h3,.wiki-tile span{color:var(--tile-accent,var(--gold))}
+.wiki-table{border-collapse:collapse;width:100%;background:#241c31}.wiki-table td,.wiki-table th{text-align:left;padding:13px;border:1px solid #665377}
+.wiki-content dt{color:var(--gold);font-weight:bold;margin-top:12px}
+.wiki-content dd{margin-left:0}
+.wiki-content .ringtabs{grid-template-columns:repeat(7,minmax(0,1fr));margin:24px 0}
+.wiki-content .ringtabs img{max-width:100%;height:46px}
+.wiki-content .ringdisplay{grid-template-columns:minmax(160px,.65fr) minmax(0,1fr);background:radial-gradient(ellipse at left,color-mix(in srgb,var(--ring) 23%,#231b32),#1b1626 70%);min-height:270px;border-color:var(--ring)}
+.wiki-content .ringinfo{padding:24px}.wiki-content .artifact{min-height:250px}.wiki-content .artifact img{width:140px;height:140px}
+.wiki-content .ringinfo h2{margin:8px 0;font-size:clamp(1.75rem,4vw,2.65rem);color:var(--ring)}
+.ability-list{display:grid;gap:12px}
+.ability-card{border:1px solid color-mix(in srgb,var(--ring) 45%,#3d304d);background:#211b2e;scroll-margin-top:100px}
+.ability-card summary{display:flex;align-items:center;gap:14px;padding:16px;cursor:pointer;background:#2c223a;list-style:none}.ability-card summary::-webkit-details-marker{display:none}
+.ability-card summary:after{content:'＋';color:var(--ring);font-size:1.2rem}.ability-card[open] summary:after{content:'−'}
+.ability-key{font-family:monospace;text-align:center;min-width:55px;padding:4px 8px;border:1px solid var(--ring);color:var(--ring);background:#171321;font-size:.8rem}
+.ability-card summary strong{flex:1;color:var(--ring)}.ability-card summary small{color:var(--quiet);text-align:right}
+.ability-card p{padding:0 16px}.ability-anchor{display:block;padding:0 16px 14px;font-size:.8rem;color:var(--ring)}
+.version-note{margin-top:42px;border-top:1px solid #5f4b69;padding-top:14px}
+.apply-layout{display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1fr);gap:48px;align-items:start}
+.apply-layout form{margin:0;width:100%;max-width:none;background:#241c32;border:1px solid #9a805c}
+.apply-layout h1{font-size:clamp(2.8rem,5vw,4.6rem)}
+.apply-layout form h2{font-size:2rem;margin:0}
+.apply-layout .direct{background:#282033;border:1px solid #816b50}
+.success-message{color:#a7e8ba}.error-message{color:#ffb1b1}#application-status:empty{display:none}
+.community-layout{display:grid;grid-template-columns:215px minmax(0,1fr);gap:24px;align-items:start}
+.forum{max-width:1390px;padding:35px max(18px,4vw) 110px}
+.forum h1{color:var(--gold);text-shadow:none}
+#forum-nav{position:sticky;top:85px;display:grid;gap:14px;min-width:0;align-self:start;max-height:calc(100vh - 105px);overflow:auto}
+.forum-nav-group{display:grid;gap:4px;background:#211a30;border:1px solid #554263;padding:10px}
+.forum-nav-group small{padding:5px 8px;font-size:.74rem;letter-spacing:.07em;text-transform:uppercase;color:#bfae8a}
+#forum-nav button{text-align:left;padding:10px 12px;border:1px solid transparent;background:transparent;overflow-wrap:anywhere;border-radius:2px;color:#d9d0e5}
+#forum-nav button:hover{background:#342841}
+#forum-nav button[aria-current=page]{background:#3b2d42;border-color:#967d59;box-shadow:inset 3px 0 var(--gold);color:var(--gold)}
+#forum-content{min-width:0}
+.forum .fpanel{background:linear-gradient(145deg,#282037,#1d172b);border-radius:5px;min-width:0}
+.forum h2{font-size:clamp(1.7rem,3vw,2.5rem);color:#e4c18a}
+.forum h3{font-size:1.2rem}
+.feed-heading{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:18px}
+.feed-heading p{margin:8px 0}
+.forum .primary-action{background:#e4c18a;color:#231b30;border-color:#f1d7a3;font-weight:700;white-space:nowrap;box-shadow:0 3px #8f713d}
+.feed-filter{display:grid;grid-template-columns:minmax(0,1fr) minmax(140px,.6fr) 100px;gap:8px}
+.forum .reddit-post{display:grid;grid-template-columns:60px minmax(0,1fr);padding:0;gap:0;overflow:visible}
+.vote-rail{display:flex!important;flex-direction:column;justify-content:flex-start;align-items:center;background:#171321;padding:15px 5px;margin:0;border-right:1px solid #49385f}
+.vote-rail strong{font-size:1.1rem;color:var(--gold)}
+.forum .vote-rail button{padding:4px 5px;min-width:40px;border-color:transparent;background:transparent;font-size:.85rem}
+.vote-selected{color:#f4d18c!important;background:#493654!important}
+.reddit-content{padding:16px 21px;min-width:0;overflow-wrap:anywhere}
+.post-meta{display:flex;flex-wrap:wrap;gap:10px;font-size:.85rem;color:var(--gold);align-items:center}
+.reddit-content .fperson{margin:10px 0;gap:9px}
+.reddit-content .avatar-wrap,.chat-message .avatar-wrap{width:54px;height:54px;flex-basis:54px}
+.reddit-content .avatar-fx,.chat-message .avatar-fx{display:none}
+.reddit-content .post-title{font:700 clamp(1.1rem,2vw,1.45rem)/1.4 system-ui,sans-serif;color:var(--text);background:none;border:0;padding:0;text-align:left;overflow-wrap:anywhere}
+.reddit-content .post-title:hover{color:var(--gold)}
+.post-excerpt{white-space:pre-wrap;overflow-wrap:anywhere;margin:10px 0}
+.feed-image{display:block;max-width:100%;max-height:420px;object-fit:contain;border:1px solid #665377;border-radius:3px}
+.forum .reddit-content .fbar button{font-size:.85rem;background:#30253e;border:1px solid #574361}
+.comment-card{margin-left:24px!important;border-left:3px solid #8e765a!important}
+.chat-feed{display:grid;align-content:start;gap:12px;max-height:520px;min-height:250px;overflow:auto;overscroll-behavior:contain;padding:12px;background:#151120;border:1px solid #51405f}
+.chat-message{padding:10px 13px;background:#292038;border:1px solid #4d3b61;border-radius:3px;max-width:90%;justify-self:start;min-width:0;overflow-wrap:anywhere}
+.chat-message.own{justify-self:end;background:#352b44;border-color:#78638e}
+.chat-message .fpost{margin:8px 0}.chat-message small{font-size:.72rem}.chat-message .fperson{gap:6px}
+.forum .chat-compose{padding:10px;margin:0;max-width:none;gap:7px}.chat-compose textarea{min-height:65px}
+.subtabs{border-bottom:1px solid #665377;padding-bottom:10px}
+.subtabs button[aria-current=page]{color:var(--gold);border-color:var(--gold);background:#392b43}
+.inbox-row{border-left:3px solid #9b835f!important}
+.alliance-member{--alliance:#d6b66e;position:relative!important;border:2px solid var(--alliance)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--alliance) 20%,transparent),inset 0 0 25px color-mix(in srgb,var(--alliance) 12%,transparent)!important;padding-top:44px!important}
+.forum .alliance-crest{position:absolute;right:12px;top:10px;background:#20182e;color:var(--alliance);border:1px solid var(--alliance);padding:4px 10px;border-radius:3px;max-width:calc(100% - 24px);text-overflow:ellipsis;overflow:hidden;white-space:nowrap;z-index:3;font-size:.82rem}
+.alliance-directory-card{border-left:4px solid var(--alliance)!important}
+.forum .member-card{overflow:visible}
+@media(max-width:900px){.community-layout{grid-template-columns:180px minmax(0,1fr);gap:16px}.wiki-layout{grid-template-columns:190px minmax(0,1fr);gap:20px;padding:28px 4% 80px}.wiki-content .ringtabs{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:700px){header nav{gap:5px;align-items:stretch;padding:12px}.nav-pop{position:static;min-width:0;box-shadow:none;margin:4px 0}.nav-dropdown summary{padding:10px}.wiki-layout,.apply-layout,.community-layout{grid-template-columns:minmax(0,1fr);gap:20px}.wiki-sidebar{position:static;max-height:none;overflow:visible;padding:0}.wiki-sidebar nav{display:flex;flex-wrap:wrap;position:static;flex-direction:row;background:none;padding:0;gap:5px}.wiki-sidebar nav a{font-size:.78rem;border:1px solid #50415d;padding:7px}.wiki-content .ringdisplay{grid-template-columns:1fr}.wiki-content .artifact{min-height:190px}.wiki-content .ringinfo{padding:16px}.wiki-content .ringtabs{margin:14px 0}.apply-layout{gap:24px}.apply-layout form{padding:20px}#forum-nav{position:static;display:flex;overflow-x:auto;max-height:none;gap:6px;align-items:stretch}.forum-nav-group{display:flex;align-items:center;flex-shrink:0;gap:4px;padding:5px}.forum-nav-group small{display:none}#forum-nav button{white-space:nowrap;font-size:.82rem;padding:8px}.feed-filter{grid-template-columns:minmax(0,1fr) minmax(100px,.6fr)}.feed-filter input{grid-column:1/-1}.forum .reddit-post{grid-template-columns:45px minmax(0,1fr)}.reddit-content{padding:13px}.forum .fperson{flex-wrap:wrap}.feed-heading{align-items:flex-start}.forum .primary-action{white-space:normal}.comment-card{margin-left:10px!important}.ability-card summary{gap:7px;padding:12px}.ability-card summary small{font-size:.7rem}.ability-key{min-width:45px}.companion{right:10px;bottom:40px}.companion img{width:60px!important}.sound-toggle{font-size:.75rem;padding:6px;right:10px;bottom:9px}}
+@media(prefers-reduced-motion:reduce){.nav-pop,.wiki-tile,.ability-card,.chat-message{animation:none!important;transition:none!important}}
+.page-links{display:none}.wiki-sidebar summary{cursor:pointer;color:var(--gold);margin-bottom:10px}
+@media(min-width:1250px){.wiki-layout{grid-template-columns:215px minmax(0,1fr) 155px;gap:30px}.page-links{display:grid;gap:10px;align-self:start;position:sticky;top:95px;font-size:.86rem;color:var(--quiet)}.page-links strong,.page-links a:hover{color:var(--gold)}}
+@media(max-width:700px){.wiki-sidebar{position:sticky;top:55px;z-index:5;background:#211b30;padding:10px;gap:6px;max-height:55vh;overflow:auto}.wiki-sidebar>strong,.wiki-sidebar>small{display:none}.wiki-sidebar summary{margin:0}.nav-dropdown[open] .nav-pop{max-height:48vh;overflow:auto}.comment-card .comment-card{margin-left:0!important;padding:8px}.forum .comment-card{padding:10px}.forum .chat-message{max-width:100%}}
+.comment-card .comment-card{margin-left:5px!important}.forum .comment-card{min-width:0;overflow-wrap:anywhere}.forum .comment-card>button{justify-self:start}.forum .fpanel{grid-template-columns:minmax(0,1fr)}.forum .reddit-post{grid-template-columns:55px minmax(0,1fr)}
