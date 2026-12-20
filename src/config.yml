@@ -1,0 +1,6 @@
+endpoint: 'https://wiki-relict-smp.theroocies.workers.dev/api/forum?action=atlasUpload'
+secret: ''
+# One generated chunk per scan step. Higher values reduce server load.
+scan-ticks: 4
+# Set false to visit only chunks already loaded in memory.
+scan-generated: true

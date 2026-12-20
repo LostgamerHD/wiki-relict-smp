@@ -1,0 +1,5 @@
+name: RelictAtlas
+version: 13.0.0
+main: relict.Atlas
+api-version: '1.21'
+load: POSTWORLD

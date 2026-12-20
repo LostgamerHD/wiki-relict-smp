@@ -1,0 +1,18 @@
+HEARTLANDS ATLAS 13 | Upgrade from the working V12 forum
+
+1. Back up your GitHub project and D1. The website patch replaces forum.html, forum.js, prepare-assets.mjs and functions/api/forum.js from V12. Merge any later custom edits first. It adds atlas.js and atlas.css.
+2. In your existing relict-forum D1 console run the contents of website/atlas.sql. This adds three tables and an index. Keep all V12 tables.
+3. In the wiki-relict-smp Worker settings add a runtime secret called ATLAS_SECRET. Use a fresh random 48-character alphanumeric value from a password generator. Keep it private.
+4. Upload only the CONTENTS of website/ to the root of your GitHub repository. Include functions/api/forum.js as well as root forum.js. Keep your existing Worker config and deploy command (node prepare-assets.mjs && npx wrangler deploy). Confirm deployment succeeded. No new port or storage binding required.
+5. Put RelictAtlas.jar in the Minecraft server plugins directory. Start the server once to create plugins/RelictAtlas/config.yml. Stop it and put the identical secret between the quotes after secret in that file. Keep the default endpoint if your site still uses wiki-relict-smp.theroocies.workers.dev. Never upload the edited config to GitHub. Restart the server.
+6. Confirm the Bukkit world name is heartlands and its actual border diameter is 1800. The plugin reads the center and does not change the border. Open Forum > Heartlands Atlas as an approved member. Check the console for a starting coordinate message. Test a marker and compare it with a known build.
+
+The first pass revisits generated chunks on startup, one every four ticks. Allow roughly 43 minutes at 20 TPS for the full initial scan, plus upload time. A dark patch may be ungenerated or still queued. No new terrain is requested. Synchronous chunk loading can cause lag. Run the initial pass at quiet hours, increase scan-ticks or set scan-generated to false to map only loaded chunks. The plugin rechecks loaded chunks in rotation. It uploads one changed PNG every five seconds and open maps refresh every 20 seconds. Busy areas may take longer. Map colors approximate the highest block in each column. No player tracking. The timestamp is the last tile upload, not a server heartbeat.
+
+Use X and Z or click terrain. Select Edit in the places list to move, rename or delete your pins. Eight per forum account. Leaders draw one polygon per forum alliance. Borders are visual only and may overlap. Saving replaces the prior outline. Admins can remove markers and borders. Only approved signed-in users can view the Atlas. All approved users see all markers. No automatic Minecraft identity verification.
+
+Troubleshooting
+HTTP 403 on upload usually means a missing or mismatched secret. HTTP 404 suggests the wrong URL or an old deployment. HTTP 500 warrants checking Worker logs and the atlas.sql migration. To republish cached tiles after a D1 reset, stop the server, move only generated PNG files out of plugins/RelictAtlas and restart. Keep config.yml. Treat the world and border as fixed after setup. If they change, old tiles and markers can persist until cleared. For rollback, remove the JAR while stopped and revert the Git commit. The extra tables may remain.
+
+Build and testing
+Java 21. Compiled with local Bukkit signature stubs. The JAR contains only the plugin class and YAML files. Java source and blank example config are in src. Tested with a simulated offset world and a local SQLite D1 adapter. Actual Arclight, browser layout and Cloudflare operation require a live check.
