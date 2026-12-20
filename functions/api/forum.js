@@ -18,12 +18,53 @@ export async function onRequest({request:r,env}){let action="unknown",stage="ini
 const db=env.FORUM_DB;if(!db)fail('Database binding FORUM_DB missing',503);
 const q=(s,...a)=>db.prepare(s).bind(...a), one=(s,...a)=>q(s,...a).first(), all=async(s,...a)=>(await q(s,...a).all()).results, run=(s,...a)=>q(s,...a).run();
 const url=new URL(r.url);action=url.searchParams.get('action')||'home';
-if(r.method==='POST' && r.headers.get('Origin')!==url.origin)fail('Invalid origin',403);
+if(action!=='atlasUpload' && r.method==='POST' && r.headers.get('Origin')!==url.origin)fail('Invalid origin',403);
 const token=(r.headers.get('Cookie')||'').match(/(?:^|; )relict_session=([a-f0-9]+)/)?.[1];
 let me=token?await one('SELECT u.* FROM users u JOIN sessions s ON s.uid=u.id WHERE s.token=? AND s.expires>?',await digest(token),Date.now()):null;
 if(me?.status!=='active')me=null;
 const admin=me?.role==='admin', mod=admin||me?.role==='moderator';
 const auth=()=>{if(!me)fail('Sign in required',401)}, staff=()=>{if(!mod)fail('Forbidden',403)}, owner=()=>{if(!admin)fail('Forbidden',403)};
+if(action.startsWith('atlas')){
+ const num=(n,a,b)=>Number.isInteger(n)&&n>=a&&n<=b;
+ const param=k=>url.searchParams.has(k)?Number(url.searchParams.get(k)):NaN;
+ if(action==='atlasUpload'){
+  if(r.method!=='POST'||!env.ATLAS_SECRET||env.ATLAS_SECRET.length<32||!equal(r.headers.get('Authorization')||'','Bearer '+env.ATLAS_SECRET))fail('Forbidden',403);
+  const x=param('x'),z=param('z'),t=param('tile');
+  if(!num(x,-30000000,30000000)||!num(z,-30000000,30000000)||!num(t,0,63))fail('Bounds');
+  const bytes=new Uint8Array(await r.arrayBuffer());
+  if(bytes.length<30||bytes.length>350000||new DataView(bytes.buffer).getUint32(0)!==0x89504e47||[16,20].some(i=>new DataView(bytes.buffer).getUint32(i)!==256))fail('Invalid tile');
+  await run('INSERT INTO atlas_tiles VALUES(?,?,?,?,1,?) ON CONFLICT(tile) DO UPDATE SET x=excluded.x,z=excluded.z,png=excluded.png,rev=rev+1,stamp=excluded.stamp',t,x,z,bytes,Date.now());
+  return json({ok:true});
+ }
+ auth();
+ const bounds=await one('SELECT x,z,stamp FROM atlas_tiles ORDER BY stamp DESC LIMIT 1');
+ if(!bounds)return json({waiting:true},r.method==='GET'?200:409);
+ const {x,z}=bounds;
+ const inside=(a,b)=>num(a,x,x+1799)&&num(b,z,z+1799);
+ if(r.method==='GET'&&action==='atlasTile'){
+ const tile=await one('SELECT png FROM atlas_tiles WHERE tile=? AND x=? AND z=?',param('id'),x,z);if(!tile)fail('Missing tile',404);
+ return new Response(new Uint8Array(tile.png),{headers:{'Content-Type':'image/png','Cache-Control':'private,no-store','X-Content-Type-Options':'nosniff'}})}
+ const house=await one('SELECT id FROM alliances WHERE leader=?',me.id);
+ if(r.method==='GET'&&action==='atlas'){
+ return json({...bounds,leader:house?.id,tiles:await all('SELECT tile,rev FROM atlas_tiles WHERE x=? AND z=?',x,z),
+ marks:await all("SELECT p.*,u.name owner,a.name house,s.color FROM atlas_marks p JOIN users u ON u.id=p.uid LEFT JOIN membership m ON m.uid=p.uid AND m.status='active' LEFT JOIN alliances a ON a.id=m.aid LEFT JOIN alliance_styles s ON s.aid=a.id WHERE p.x BETWEEN ? AND ? AND p.z BETWEEN ? AND ?",x,x+1799,z,z+1799),
+ land:await all('SELECT l.*,a.name,s.color FROM atlas_land l JOIN alliances a ON l.aid=a.id LEFT JOIN alliance_styles s ON s.aid=a.id')})}
+ if(r.method!=='POST'||r.headers.get('Origin')!==url.origin)fail('Forbidden',403);
+ const b=await r.json();
+ if(action==='atlasLand'){const aid=admin?Number(b.aid):house?.id;if(!aid||!await one('SELECT id FROM alliances WHERE id=?',aid))fail('Leader only',403);
+ if(b.remove)await run('DELETE FROM atlas_land WHERE aid=?',aid);
+ else{if(!Array.isArray(b.points)||!num(b.points.length,3,64)||!b.points.every(p=>Array.isArray(p)&&p.length===2&&inside(...p)))fail('Draw 3–64 points inside the border');
+ await run('INSERT INTO atlas_land VALUES(?,?) ON CONFLICT(aid) DO UPDATE SET points=excluded.points',aid,JSON.stringify(b.points))}}
+ else if(action==='atlasMark'){
+ const id=Number(b.id)||0;
+ if(id&&!await one('SELECT id FROM atlas_marks WHERE id=? AND (uid=? OR ?=1)',id,me.id,admin?1:0))fail('Forbidden',403);
+ if(b.remove){if(!id)fail('Choose a marker');await run('DELETE FROM atlas_marks WHERE id=?',id)}
+ else{const name=clean(b.name,55),desc=clean(b.description,300),kind=clean(b.kind,25);if(!name||!inside(b.x,b.z)||!kind)fail('Check name and border coordinates');
+ if(id)await run('UPDATE atlas_marks SET name=?,kind=?,x=?,z=?,description=? WHERE id=?',name,kind,b.x,b.z,desc,id);
+ else{const result=await run('INSERT INTO atlas_marks(uid,name,kind,x,z,description) SELECT ?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM atlas_marks WHERE uid=?)<8',me.id,name,kind,b.x,b.z,desc,me.id);if(!result.meta.changes)fail('Eight markers per account. Remove one first.',409)}}}
+ else fail('Unknown Atlas action',404);
+ return json({ok:true});
+}
 const member=async()=>me?await one("SELECT * FROM membership WHERE uid=? AND status='active'",me.id):null;
 const canThread=async(t)=>{if(!t)fail('Thread not found',404);if(t.aid&&!admin&&(await member())?.aid!==t.aid)fail('Private alliance thread',403)};
 const roomAccess=async(id)=>{auth();const room=await one('SELECT * FROM chat_rooms WHERE id=?',Number(id));if(!room)fail('Room not found',404);if(room.visibility==='private'&&!await one("SELECT uid FROM chat_room_members WHERE room_id=? AND uid=? AND state='active'",room.id,me.id))fail('Private room',403);return room};
@@ -95,6 +136,6 @@ else if(action==='allianceRank'){const a=await one('SELECT id FROM alliances WHE
 else if(action==='role'){owner();if(!['member','moderator'].includes(b.role)||Number(b.id)===me.id)fail('Invalid role');await run("UPDATE users SET role=? WHERE id=? AND role<>'admin'",b.role,b.id)}
 else if(action==='reset'){owner();const recovery=random();await db.batch([q("UPDATE users SET recovery=? WHERE id=? AND role<>'admin'",await digest(recovery),b.id),q('DELETE FROM sessions WHERE uid=?',b.id)]);return json({recovery})}
 else if(action==='dismiss'){staff();await run('DELETE FROM reports WHERE id=?',b.id)}
-else if(action==='dissolve'){owner();await db.batch([q('DELETE FROM membership WHERE aid=?',b.id),q('DELETE FROM diplomacy WHERE a=? OR b=?',b.id,b.id),q('DELETE FROM comment_links WHERE reply_id IN (SELECT r.id FROM replies r JOIN threads t ON r.tid=t.id WHERE t.aid=?)',b.id),q('DELETE FROM replies WHERE tid IN (SELECT id FROM threads WHERE aid=?)',b.id),q('DELETE FROM likes WHERE tid IN (SELECT id FROM threads WHERE aid=?)',b.id),q('DELETE FROM threads WHERE aid=?',b.id),q('DELETE FROM alliance_styles WHERE aid=?',b.id),q('DELETE FROM alliances WHERE id=?',b.id)])}
+else if(action==='dissolve'){owner();await db.batch([q('DELETE FROM membership WHERE aid=?',b.id),q('DELETE FROM diplomacy WHERE a=? OR b=?',b.id,b.id),q('DELETE FROM comment_links WHERE reply_id IN (SELECT r.id FROM replies r JOIN threads t ON r.tid=t.id WHERE t.aid=?)',b.id),q('DELETE FROM replies WHERE tid IN (SELECT id FROM threads WHERE aid=?)',b.id),q('DELETE FROM likes WHERE tid IN (SELECT id FROM threads WHERE aid=?)',b.id),q('DELETE FROM threads WHERE aid=?',b.id),q('DELETE FROM atlas_land WHERE aid=?',b.id),q('DELETE FROM alliance_styles WHERE aid=?',b.id),q('DELETE FROM alliances WHERE id=?',b.id)])}
 else fail('Unknown action',404);return json({ok:true});
 }catch(e){if(e.s)return json({error:e.s},e.status||400);const ref=random().slice(0,12);console.error(JSON.stringify({event:'forum_error',ref,action,stage,type:e.name||'Error',message:String(e.message||'Unknown error').replace(/\b[0-9a-f]{32,}\b/gi,'[redacted]').slice(0,300)}));return json({error:`Server error during ${stage} (${ref}). Check Worker logs.`},500)}}
