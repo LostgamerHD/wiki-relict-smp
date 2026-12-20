@@ -14,10 +14,51 @@ let currentRing=0,currentAbility=0,form='Spider';
 const aura={Pride:'Even kings must kneel.',Greed:'All that glitters shall be mine.',Lust:'Distance is no refuge from devotion.',Wrath:'Let the world bear witness to my anger.',Sloth:'Why struggle when the world can yield?',Envy:'Become what you covet.',Gluttony:'Nothing remains when hunger reigns.'};
 const segment=location.pathname.split('/').filter(Boolean).pop()||'index';const page=segment.endsWith('.html')?segment:segment+'.html';
 const mascot=document.createElement('aside');mascot.className='companion';mascot.innerHTML='<div class="soul-dialog" id="soul-dialog" hidden><strong>Soulchild</strong><p id="soul-tip"></p></div><button id="soul-button" aria-label="Talk to Soulchild" aria-expanded="false"><img src="/assets/soulchild-happy.png" alt="Soulchild"></button>';document.body.append(mascot);
-function tip(){if(page==='rings.html'){let r=ringData[currentRing],a=r.abilities[currentAbility];return a.name==='Materialism'?'All those shiny minerals… surely you can spare one?':a.name==='Fireball'?'Watch out for the fireball!':r.name==='Envy'?'Eight legs?! I don’t even have two! '+a.desc:a.desc}return ({'index.html':'Oh wow, another Chosen! Hello! I’m Soulchild. Come explore with me!','gameplay.html':'Make a home in the Heartlands before exploring the Outer Rim. It resets every month!','wiki.html':'Souls make you stronger, but be careful not to lose your own! Hunt high-bounty targets for Soul Coins.','origins.html':'Carnal Essence can reroll your Origin. Find a weapon that feels right!','lore.html':'Weaver made our world. Erebos would rather unravel it.','join.html':'Tell the team a little about yourself! They’ll reply personally.'})[page]||'Hello, Chosen!'}
-function refreshTip(){$('soul-tip').textContent=tip()}
-$('soul-button').onclick=()=>{let d=$('soul-dialog');d.hidden=!d.hidden;$('soul-button').setAttribute('aria-expanded',String(!d.hidden));refreshTip();playChime()};refreshTip();if(page==='index.html'){$('soul-dialog').hidden=false;$('soul-button').setAttribute('aria-expanded','true')}
+let soulView='',lastSoulLine='',soulIndex=0;
+const soulLines={
+ 'index.html':["Oh wow, another Chosen! Hello! I’m Soulchild.","Did you know every Chosen begins with a ring? Which one calls to you?","A home, a few friends, and perhaps a little adventure. Welcome to Relict!"],
+ 'gameplay.html':["Build a home in the Heartlands before exploring the Outer Rim.","The Outer Rim resets monthly. Remember to bring your treasures home!","Trade with your fellow Chosen. Even the greatest warrior needs a good blacksmith."],
+ 'wiki.html':["There is a whole world of secrets in these pages!","High-bounty targets can earn you Soul Coins. Be careful out there.","A ring can change. A good story lasts forever!"],
+ 'lore.html':["Weaver made our world. Erebos would rather unravel it.","What if the rings are listening to us right now?","The Heartlands are precious to Weaver. Treat them kindly."],
+ 'join.html':["Tell the team a little about yourself! They’ll reply personally.","Pick a contact method you actually check.","Maybe we’ll see your name in the Heartlands soon!"],
+ 'origins.html':["Find a weapon origin that suits the way you fight.","An awakened origin can make every duel feel different.","Practice is just as important as power."],
+ home:["Welcome to the gathering of the Chosen!","A thoughtful story can start an entire alliance.","The little red number means you have something new to read."],
+ members:["Every Chosen has a story. Click a portrait to meet them!","Hover over a portrait to discover a motto.","So many beautiful frames. Do they make them in Soulchild sizes?"],
+ alliances:["Even the strongest ring bearer needs friends sometimes.","Choose your allies wisely. The threads between people can be fragile.","A banner, a name, and a shared purpose. That is a fine beginning."],
+ atlas:["Look at all those little shops and houses!","You can pin a favourite landmark to the map.","The Atlas shows the land, never live player positions."],
+ messages:["A secret letter? I’ll look the other way!","A private room is a fine place for alliance plans.","Try stamping a message with your very own wax seal."],
+ dm:["A letter sealed with wax? How fancy!","Even a short hello can brighten a Chosen’s day.","Keep your private details safe, okay?"],
+ room:["A gathering! I wonder if someone brought snacks.","Remember who can read the room before sharing secrets.","A stamped message makes a wonderful invitation."],
+ wax:["Ooh, shiny wax! Can I have a little star on mine?","Layer your motifs, then add an initial if you like.","Old stamps keep their original design, just like a real letter."],
+ frame:["A crown? A shield? I would pick something with stars.","Save your creation, then equip Custom avatar frame in your profile.","Your ring animation works with your custom frame too!"],
+ profile:["A tale, a portrait, a motto. What will your story be?","Choose a frame that suits your character.","A kind word can be just as memorable as a legendary title."],
+ privacy:["Keep your password and recovery code secret, even from me!","You can block unwanted contacts from their portrait.","Your profile is public. Be careful what you write there."],
+ thread:["The chronicle grows one reply at a time.","Even Chosen can disagree. Be kind in the comments.","A wax seal can make a reply feel like a letter."],
+ compose:["A new page in the chronicle! What shall we call it?","Use IC for your character and OOC for yourself.","Don't forget to check the visibility before you publish."]
+};
+function tip(){
+ if(page==='rings.html'&&typeof ringData!=='undefined'&&ringData[currentRing]){
+ const r=ringData[currentRing],a=r.abilities[currentAbility];
+ const lines=[a?.name==='Materialism'?'All those shiny minerals… surely you can spare one?':a?.name==='Fireball'?'Watch out for the fireball!':r.name==='Envy'?'Eight legs?! I don’t even have two!':a?.desc||'Every ring has something special.','What power! But remember the stories about those rings.','Try another ability. I want to see what it does!'];
+ return lines[soulIndex%lines.length]
+ }
+ const lines=soulLines[soulView]||soulLines[page]||["Hello, Chosen!","Explore a little. You never know what you might discover.","The threads of the world connect us all."];
+ return lines[soulIndex%lines.length]
+}
+function refreshTip(){const next=tip();if(next!==lastSoulLine){$('soul-tip').textContent=next;lastSoulLine=next}}
+function soulTalk(){talkingUntil=Date.now()+1400;soulImg.src='/assets/soulchild-talk.png';const b=$('soul-button');['soul-hop','soul-wiggle','soul-thinking'].forEach(c=>b.classList.remove(c));void b.offsetWidth;b.classList.add(['soul-hop','soul-wiggle','soul-thinking'][soulIndex%3])}
+function nextSoul(){soulIndex++;refreshTip();soulTalk();playChime()}
+const nextTip=document.createElement('button');nextTip.type='button';nextTip.className='soul-next';nextTip.textContent='Next thought →';nextTip.onclick=nextSoul;$('soul-dialog').append(nextTip);
+$('soul-button').onclick=()=>{const d=$('soul-dialog');d.hidden=!d.hidden;$('soul-button').setAttribute('aria-expanded',String(!d.hidden));if(!d.hidden){refreshTip();soulTalk();playChime()}};
+document.addEventListener('relict-view',e=>{if(soulView!==e.detail){soulView=e.detail;soulIndex=0;refreshTip();if(!$('soul-dialog').hidden)soulTalk()}});
+refreshTip();if(page==='index.html'){$('soul-dialog').hidden=false;$('soul-button').setAttribute('aria-expanded','true')}
 function slug(s){return s.toLowerCase().replace(/’/g,'').replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')}
 function show(i,updateUrl=false){currentRing=i;currentAbility=0;const r=ringData[i];document.body.classList.add('ring-theme');document.body.style.setProperty('--ring',r.color);$('ringdisplay').style.setProperty('--ring',r.color);$('ring-name').textContent='Ring of '+r.name;$('ring-number').textContent=r.role;$('ring-text').textContent=r.identity;$('ring-aura').textContent=aura[r.name];$('ring-image').src='/assets/full-'+r.name.toLowerCase()+'.png';$('ring-image').alt='Ring of '+r.name;$('ring-passive').textContent=r.passive;$('ring-combo').textContent=r.combo;$('ring-resonances').textContent=r.resonances;$('abilities').replaceChildren();r.abilities.forEach((a,k)=>{const d=document.createElement('details');d.className='ability-card';d.id=slug(a.name);const sum=document.createElement('summary');const key=document.createElement('span');key.className='ability-key';key.textContent=a.key;const title=document.createElement('strong');title.textContent=a.name;const cd=document.createElement('small');cd.textContent=a.cd;sum.append(key,title,cd);d.append(sum);const text=document.createElement('p');text.textContent=a.desc;d.append(text);const copy=document.createElement('a');copy.href='?ring='+encodeURIComponent(r.name)+'#'+d.id;copy.className='ability-anchor';copy.textContent='Link to ability ↗';d.append(copy);d.open=true;sum.addEventListener('click',()=>{currentAbility=k;ringSound(r,a);refreshTip()});$('abilities').append(d)});[...$('ring-tabs').children].forEach((b,k)=>b.setAttribute('aria-pressed',String(i===k)));if(updateUrl)history.replaceState(null,'','?ring='+encodeURIComponent(r.name));refreshTip()}
 if($('ring-tabs')){ringData.forEach((r,i)=>{const b=document.createElement('button'),im=document.createElement('img');im.src='/assets/full-'+r.name.toLowerCase()+'.png';im.alt='';b.append(im,document.createTextNode(r.name));b.onclick=()=>{ringSound(r);show(i,true)};$('ring-tabs').append(b)});show(Math.max(0,ringData.findIndex(r=>r.name.toLowerCase()===(new URLSearchParams(location.search).get('ring')||'').toLowerCase())));if(location.hash){const target=document.getElementById(location.hash.slice(1));if(target){target.open=true;requestAnimationFrame(()=>target.scrollIntoView({block:'start'}))}}}
-const soulImg=$('soul-button').querySelector('img');let talkingUntil=0;function animateSoul(){const t=Date.now();let state=t<talkingUntil?(Math.floor(t/180)%2?'talk':'happy'):(t%4200<160?'blink':(page==='rings.html'&&ringData[currentRing].name==='Envy'?'curious':'happy'));const src='/assets/soulchild-'+state+'.png';if(!soulImg.src.endsWith(src))soulImg.src=src;}setInterval(animateSoul,120);$('soul-button').addEventListener('click',()=>{talkingUntil=Date.now()+1800});document.addEventListener('click',e=>{if(e.target.closest('#ring-tabs,#abilities,#form-select'))talkingUntil=Date.now()+1500});
+const soulImg=$('soul-button').querySelector('img');let talkingUntil=0;
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+function animateSoul(){if(document.hidden)return;const t=Date.now(),off=reduced.matches||document.documentElement.classList.contains('no-avatar-motion');
+ const state=off?'happy':t<talkingUntil?(Math.floor(t/180)%2?'talk':'happy'):(t%5400<160?'blink':(t%14000>11600?'curious':'happy'));
+ const src='/assets/soulchild-'+state+'.png';if(!soulImg.src.endsWith(src))soulImg.src=src}
+setInterval(animateSoul,120);document.addEventListener('click',e=>{if(e.target.closest('#ring-tabs,#abilities,#form-select')){soulIndex=0;refreshTip();if(!$('soul-dialog').hidden)soulTalk()}});
+
