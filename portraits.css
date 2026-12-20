@@ -1,0 +1,26 @@
+.forum .painted{position:relative;isolation:isolate;text-shadow:0 1px 4px #090412}
+.card-art{position:absolute;inset:4px;overflow:hidden;border-radius:inherit;pointer-events:none;z-index:-2;background:#181225}
+.card-art img{width:100%;height:100%;object-fit:cover;display:block}
+.card-art:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#100b21d9,transparent 95%),linear-gradient(0deg,#100b21f5,#100b213b 85%)}
+.forum .painted small,.forum .painted .member-bio{color:#f4edf9}
+.forum .cosmetic-preview.alliance-member{position:relative;padding-top:50px;border:2px solid var(--alliance)}
+.portrait-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,235px),1fr));gap:12px;margin:18px 0}
+.portrait-tools section{padding:16px;border:1px solid #554569;background:#1f182f;border-radius:10px;display:flex;flex-wrap:wrap;gap:8px;align-content:start}
+.portrait-tools strong,.portrait-tools small,.portrait-tools button:first-of-type{width:100%}
+.portrait-tools small{color:#cebedc}
+.portrait-note{grid-column:1/-1}
+.forum .portrait-tools button{flex:auto;width:auto;font-size:.88rem;padding:9px}
+.forum .portrait-tools [hidden]{display:none!important}
+.portrait-dialog{margin:auto;box-sizing:border-box;width:min(94vw,640px);max-height:92dvh;background:linear-gradient(145deg,#35244a,#161125);border:1px solid #ccac78;color:#fff4df;padding:clamp(16px,4vw,28px);border-radius:16px;box-shadow:0 30px 90px #070410aa;overflow:auto}
+.portrait-dialog::backdrop{background:#090417cb;backdrop-filter:blur(5px)}
+.portrait-dialog h2{margin:8px 0;font:normal 1.8rem Georgia;color:#ffdc95}
+.portrait-dialog small{color:#94e6ee;letter-spacing:.18em}
+.portrait-dialog p{color:#e0d7ef;font:15px/1.45 system-ui}
+.portrait-dialog canvas{display:block;width:auto;max-width:100%;height:auto;max-height:42dvh;aspect-ratio:auto;margin:16px auto;outline:1px solid #dcb987;background:#100b1f;cursor:grab;touch-action:none}
+.portrait-dialog canvas:active{cursor:grabbing}
+.portrait-dialog input{width:100%;display:block;accent-color:#eac18b;margin:14px 0}
+.portrait-dialog div{display:flex;gap:7px;flex-wrap:wrap}
+.portrait-dialog button{padding:10px 13px;border:1px solid #76618e;border-radius:6px;color:white;background:#38294d;cursor:pointer}
+.portrait-dialog button:first-child{margin-right:auto}
+.portrait-dialog button:last-child{background:#f4cd8a;color:#241735;font-weight:bold}
+.portrait-dialog button:hover{filter:brightness(1.2)}
