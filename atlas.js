@@ -8,6 +8,9 @@ box.innerHTML=`<h2>Heartlands Atlas</h2><p class="at-state">Reading the map…</
 <p class="at-help">Click terrain to pin a place or use Add marker to enter coordinates. Drag to pan. Hover or tap a pin for details.</p><input type="search" aria-label="Search places" placeholder="Find a place, shop or owner"><div class="at-list"></div></div>`;
 const $=s=>box.querySelector(s),btn=k=>$('[data-act="'+k+'"]'),cv=$('canvas'),ctx=cv.getContext('2d'),tip=$('.at-tip'),state=$('.at-state'),f=$('form'),fields=f.elements,search=$('[type=search]');
 let d,scale=1,cx=900,cz=900,tiles={},land=true,points=null,editing=0,busy=false;
+const markerIcons=Object.freeze({Shop:'🛒',Residence:'🏠','Alliance HQ':'🏰',Harbour:'⚓',Farm:'🌾',Tavern:'🍺',Blacksmith:'⚒️',Arena:'⚔️',Landmark:'📍',Other:'📌'});
+const markerIcon=kind=>markerIcons[kind]||'📌';
+for(const option of fields.kind.options){const kind=option.value;option.value=kind;option.textContent=markerIcon(kind)+' '+kind;}
 const col=c=>/^#[a-f0-9]{6}$/i.test(c)?c:'#edc881';
 function draw(){
  if(!d||d.waiting)return;
@@ -22,12 +25,15 @@ function draw(){
  if(land)for(const l of d.land)outline(JSON.parse(l.points),col(l.color),l.name);
  if(points)outline(points,'#9af4ff',points.length+' corners');
  ctx.restore();ctx.strokeStyle='#e4c18a';ctx.strokeRect(ox,oz,1800*s,1800*s);
- for(const m of d.marks){const [x,y]=cv.project(m.x,m.z);ctx.beginPath();ctx.arc(x,y,7,0,7);ctx.fillStyle=col(m.color);ctx.fill();ctx.lineWidth=2;ctx.strokeStyle='#181220';ctx.stroke();ctx.fillStyle='#fff';ctx.fillRect(x-2,y-2,4,4)}
+ ctx.save();ctx.textAlign='center';ctx.textBaseline='middle';ctx.font='20px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';
+ for(const m of d.marks){const [x,y]=cv.project(m.x,m.z);if(x<-16||y<-16||x>w+16||y>h+16)continue;
+ ctx.beginPath();ctx.arc(x,y,15,0,Math.PI*2);ctx.fillStyle='#21192e';ctx.fill();ctx.lineWidth=2;ctx.strokeStyle=col(m.color);ctx.stroke();ctx.fillStyle='#fff4db';ctx.fillText(markerIcon(m.kind),x,y+1);}
+ ctx.restore();
 }
-function describe(m){return [m.name+' · '+m.kind,'X '+m.x+'   Z '+m.z,m.owner+(m.house?' · '+m.house:''),m.description].join('\n')}
+function describe(m){return [markerIcon(m.kind)+' '+m.name+' · '+m.kind,'X '+m.x+'   Z '+m.z,m.owner+(m.house?' · '+m.house:''),m.description].join('\n')}
 function show(m){const [x,y]=cv.project(m.x,m.z);tip.textContent=describe(m);tip.hidden=false;tip.style.left=Math.max(0,Math.min(cv.clientWidth-tip.offsetWidth,x+12))+'px';tip.style.top=Math.max(0,Math.min(cv.clientHeight-tip.offsetHeight,y+12))+'px'}
 function edit(m={}){if(points)return;editing=m.id||0;f.hidden=false;fields.x.value=m.x??'';fields.z.value=m.z??'';fields.title.value=m.name||'';fields.desc.value=m.description||'';fields.kind.value=m.kind||'Shop';btn('delete').hidden=!editing;f.scrollIntoView({block:'nearest'});fields.title.focus({preventScroll:true})}
-function list(){const area=$('.at-list');area.replaceChildren();for(const m of d.marks.filter(m=>describe(m).toLowerCase().includes(search.value.toLowerCase()))){const row=document.createElement('div');row.className='fbar';area.append(row);const b=document.createElement('button');b.textContent=m.name+' · '+m.x+', '+m.z+' · '+m.owner;b.style.borderColor=col(m.color);b.onclick=()=>{cx=m.x-d.x+.5;cz=m.z-d.z+.5;scale=Math.max(scale,3);draw();show(m);cv.scrollIntoView({block:'nearest'})};row.append(b);
+function list(){const area=$('.at-list');area.replaceChildren();for(const m of d.marks.filter(m=>describe(m).toLowerCase().includes(search.value.toLowerCase()))){const row=document.createElement('div');row.className='fbar';area.append(row);const b=document.createElement('button');b.textContent=markerIcon(m.kind)+' '+m.name+' · '+m.x+', '+m.z+' · '+m.owner;b.style.borderColor=col(m.color);b.onclick=()=>{cx=m.x-d.x+.5;cz=m.z-d.z+.5;scale=Math.max(scale,3);draw();show(m);cv.scrollIntoView({block:'nearest'})};row.append(b);
  if(m.uid===me.id||me.role==='admin'){const e=document.createElement('button');e.textContent='Edit';e.onclick=()=>edit(m);row.append(e)}}if(me.role==='admin')for(const l of d.land){const b=document.createElement('button');b.textContent='Remove border · '+l.name;b.onclick=()=>remove(l.aid);area.append(b)}}
 async function refresh(){try{const next=await api('atlas');if(!box.isConnected)return;if(next.waiting){state.textContent='Waiting for the first Heartlands tile from the server.';return}
  if(d?.x!==next.x||d?.z!==next.z)tiles={};d=next;$('.at-ui').hidden=false;btn('draw').hidden=!d.leader;
@@ -45,7 +51,7 @@ function zoom(v){scale=Math.min(32,Math.max(1,scale*v));tip.hidden=true;draw()}
 btn('plus').onclick=()=>zoom(1.5);btn('minus').onclick=()=>zoom(1/1.5);btn('reset').onclick=()=>{cx=cz=900;zoom(0)};
 btn('full').onclick=()=>document.fullscreenElement?document.exitFullscreen():box.requestFullscreen();search.oninput=list;
 let drag;
-function pos(e){const r=cv.getBoundingClientRect(),a=e.clientX-r.left,b=e.clientY-r.top;return {a,b,x:d.x+Math.floor(cx+(a-r.width/2)/cv.s),z:d.z+Math.floor(cz+(b-r.height/2)/cv.s),m:d.marks.find(m=>{const [u,v]=cv.project(m.x,m.z);return Math.hypot(a-u,b-v)<11})}}
+function pos(e){const r=cv.getBoundingClientRect(),a=e.clientX-r.left,b=e.clientY-r.top;return {a,b,x:d.x+Math.floor(cx+(a-r.width/2)/cv.s),z:d.z+Math.floor(cz+(b-r.height/2)/cv.s),m:d.marks.reduce((best,m)=>{const [u,v]=cv.project(m.x,m.z),distance=Math.hypot(a-u,b-v);return distance<16&&(!best||distance<best.distance)?{m,distance}:best},null)?.m}}
 cv.onwheel=e=>{e.preventDefault();zoom(e.deltaY<0?1.2:1/1.2)};
 cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);drag={...pos(e),cx,cz};tip.hidden=true};
 cv.onpointermove=e=>{let p=pos(e);$('output').textContent='X '+p.x+' · Z '+p.z;if(drag){cx=Math.max(0,Math.min(1800,drag.cx+(drag.a-p.a)/cv.s));cz=Math.max(0,Math.min(1800,drag.cz+(drag.b-p.b)/cv.s));draw()}else if(p.m)show(p.m);else tip.hidden=true};

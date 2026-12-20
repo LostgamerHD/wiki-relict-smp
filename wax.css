@@ -1,9 +1,9 @@
 .wax-grid{display:grid;grid-template-columns:minmax(180px, .75fr) minmax(0,1.5fr);align-items:start;gap:16px}
 .wax-grid .fpanel{margin:0;padding:16px;gap:12px}
 .wax-side{position:sticky;top:88px;text-align:center}
-.wax-desk{background:radial-gradient(circle,#56314b80,transparent 70%),repeating-linear-gradient(45deg,#161120 0 6px,#1c1628 6px 7px);box-shadow:inset 0 0 0 4px #181226,inset 0 0 0 5px #be9a6455;border:1px solid #aa8150;display:grid;place-items:center;min-height:180px;padding:12px}
+.wax-desk{background:#1b1528;border:1px solid #554263;border-radius:4px;display:grid;place-items:center;min-height:180px;padding:12px}
 .wax-side small{color:#f5dc9a}
-.wax-print{display:block;width:68px;height:auto;aspect-ratio:1;max-width:100%;margin-left:auto;filter:drop-shadow(0 3px 3px #100614ab);flex-shrink:0;pointer-events:auto}
+.wax-print{display:block;width:68px;height:auto;aspect-ratio:1;max-width:100%;margin-left:auto;flex-shrink:0;pointer-events:auto}
 .wax-desk .wax-print{width:min(230px,100%);margin:auto}
 .wax-grid .fbar{align-items:center;margin:0}
 .wax-grid .fbar label{flex:1 1 74px;min-width:0}
@@ -26,4 +26,4 @@
 .forum .new-threads[hidden]{display:none!important}
 @media(max-width:980px){.wax-grid{grid-template-columns:minmax(0,1fr)}.wax-side{position:static}.wax-desk .wax-print{width:158px}.wax-grid .fpanel{padding:12px}}
 @media(prefers-reduced-motion:reduce){.wax-holder>.wax-corner{transition:none}}
-.forum button.ring-wax{height:27px;width:27px;padding:0;border-radius:50%;border:2px solid #ffffff60;box-shadow:inset 0 -4px 4px #0005,inset 0 3px 4px #fff3}.forum button.ring-wax:hover{outline:2px solid #ebc482}
+.forum button.ring-wax{height:27px;width:27px;padding:0;border-radius:50%;border:2px solid #ffffff60;box-shadow:none}.forum button.ring-wax:hover{outline:2px solid #ebc482}
