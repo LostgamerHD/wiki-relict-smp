@@ -1,0 +1,29 @@
+.wax-grid{display:grid;grid-template-columns:minmax(180px, .75fr) minmax(0,1.5fr);align-items:start;gap:16px}
+.wax-grid .fpanel{margin:0;padding:16px;gap:12px}
+.wax-side{position:sticky;top:88px;text-align:center}
+.wax-desk{background:radial-gradient(circle,#56314b80,transparent 70%),repeating-linear-gradient(45deg,#161120 0 6px,#1c1628 6px 7px);box-shadow:inset 0 0 0 4px #181226,inset 0 0 0 5px #be9a6455;border:1px solid #aa8150;display:grid;place-items:center;min-height:180px;padding:12px}
+.wax-side small{color:#f5dc9a}
+.wax-print{display:block;width:68px;height:auto;aspect-ratio:1;max-width:100%;margin-left:auto;filter:drop-shadow(0 3px 3px #100614ab);flex-shrink:0;pointer-events:auto}
+.wax-desk .wax-print{width:min(230px,100%);margin:auto}
+.wax-grid .fbar{align-items:center;margin:0}
+.wax-grid .fbar label{flex:1 1 74px;min-width:0}
+.wax-grid label{display:grid;gap:6px;color:#eddfed;font-size:.92rem}
+.wax-grid input,.wax-grid select{width:100%;min-width:0;box-sizing:border-box}
+.wax-grid input[type=color]{height:40px;padding:3px;cursor:pointer}
+.wax-grid h3{margin:0;color:#eac484}
+.wax-layer{border:1px solid #51405f;border-left:3px solid #c29766;background:#120d1b73;padding:12px;display:grid;gap:12px;min-width:0}
+.wax-layer strong{margin-right:auto;font-size:.9rem}
+.wax-layer button,.wax-layer select{font-size:.84rem;padding:6px}
+.wax-layer button:disabled,.wax-grid button:disabled{opacity:.42;cursor:default}
+.forum .wax-check{display:flex;align-items:center;gap:10px;justify-content:flex-start;cursor:pointer;color:#ecdcb5;font-size:.9rem;grid-column:1/-1}
+.forum .wax-check input{width:18px;height:18px;margin:0;accent-color:#b63655}
+.wax-check .wax-print,.chat-message .wax-print{width:48px}
+.forum .wax-holder{position:relative;padding-bottom:84px}
+.wax-holder>.wax-corner{position:absolute;bottom:9px;right:13px;width:74px;transform:rotate(-7deg);transition:transform .23s ease}
+.wax-holder>.wax-corner:hover{transform:rotate(0) scale(1.12)}
+.wax-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.55em;height:1.55em;padding:0 5px;box-sizing:border-box;border-radius:20px;margin-left:6px;font:bold .78rem system-ui;background:#af264a;border:1px solid #ffbc92;color:#fff4db;box-shadow:0 0 12px #fb659145}
+.forum .new-threads{background:#46243c;border-color:#cf886c;color:#ffe1a3;margin:10px 0}
+.forum .new-threads[hidden]{display:none!important}
+@media(max-width:980px){.wax-grid{grid-template-columns:minmax(0,1fr)}.wax-side{position:static}.wax-desk .wax-print{width:158px}.wax-grid .fpanel{padding:12px}}
+@media(prefers-reduced-motion:reduce){.wax-holder>.wax-corner{transition:none}}
+.forum button.ring-wax{height:27px;width:27px;padding:0;border-radius:50%;border:2px solid #ffffff60;box-shadow:inset 0 -4px 4px #0005,inset 0 3px 4px #fff3}.forum button.ring-wax:hover{outline:2px solid #ebc482}
