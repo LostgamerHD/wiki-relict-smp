@@ -18,6 +18,8 @@ const bannerDatabases=new WeakSet();
 async function ensureBanners(db){
  if(bannerDatabases.has(db))return;
  await db.batch([
+ db.prepare('CREATE TABLE IF NOT EXISTS privacy_blocks(uid INTEGER NOT NULL,other INTEGER NOT NULL,PRIMARY KEY(uid,other))'),
+ db.prepare('CREATE TABLE IF NOT EXISTS forum_acceptance(uid INTEGER PRIMARY KEY,version TEXT NOT NULL,accepted TEXT DEFAULT CURRENT_TIMESTAMP)'),
  db.prepare('CREATE TABLE IF NOT EXISTS member_banners(uid INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,image TEXT NOT NULL UNIQUE)'),
  ]);
  bannerDatabases.add(db);
@@ -79,7 +81,7 @@ const roomAccess=async(id)=>{auth();const room=await one('SELECT * FROM chat_roo
 const pub='id,name,role,ring,origin,color,frame,avatar,bio,addon,mc_name,character_name,rp_title,occupation,occupation_color,religion,alignment,character_status,motto,seal,honour';
 const identity=pub.split(',').map(k=>`u.${k} AS ${k==='id'?'profile_id':k}`).join(',');
 const votes=`(SELECT COUNT(*) FROM likes WHERE tid=t.id AND vote=1) likes,(SELECT COUNT(*) FROM likes WHERE tid=t.id AND vote=-1) dislikes,(SELECT COUNT(*) FROM replies WHERE tid=t.id) reply_count,COALESCE((SELECT vote FROM likes WHERE tid=t.id AND uid=?),0) my_vote`;
-if(['image','home','profile'].includes(action))await ensureBanners(db);
+if(['image','home','profile','register'].includes(action))await ensureBanners(db);
 if(r.method==='GET'){
 if(action==='image'){const im=await one('SELECT * FROM images WHERE id=?',url.searchParams.get('id'));if(!im)fail('Not found',404);
 if(im.uid!==me?.id){
@@ -94,25 +96,84 @@ if(action==='applications'){owner();return json(await all('SELECT * FROM applica
 if(action==='rooms'){auth();return json({rooms:await all("SELECT r.*,u.name ownerName,(SELECT state FROM chat_room_members WHERE room_id=r.id AND uid=?) my_state FROM chat_rooms r JOIN users u ON u.id=r.owner WHERE r.visibility='public' OR EXISTS(SELECT 1 FROM chat_room_members WHERE room_id=r.id AND uid=?) ORDER BY r.id DESC",me.id,me.id)})}
 if(action==='room'){const room=await roomAccess(url.searchParams.get('id'));return json({room,members:await all("SELECT u.id,u.name,m.state FROM chat_room_members m JOIN users u ON u.id=m.uid WHERE room_id=? AND (m.state='active' OR ?=1) ORDER BY u.name",room.id,me.id===room.owner?1:0),messages:await all("SELECT * FROM (SELECT m.*,u.name,u.avatar,u.frame,u.addon,u.color,u.ring,u.role,u.rp_title,u.occupation,u.occupation_color,u.character_status,u.motto FROM chat_room_messages m JOIN users u ON u.id=m.uid WHERE m.room_id=? ORDER BY m.id DESC LIMIT 200) ORDER BY id",room.id)})}
 if(action==='dm'){auth();const id=Number(url.searchParams.get('id'));const peer=await one("SELECT id,name FROM users WHERE id=?",id);if(!peer)fail('User not found',404);return json({peer,messages:await all("SELECT * FROM (SELECT m.*,s.name senderName,u.name recipientName,s.avatar,s.frame,s.addon,s.color,s.ring,s.role,s.rp_title,s.occupation,s.occupation_color,s.character_status,s.motto FROM messages m JOIN users s ON s.id=m.sender JOIN users u ON u.id=m.recipient WHERE (m.sender=? AND m.recipient=?) OR (m.sender=? AND m.recipient=?) ORDER BY m.id DESC LIMIT 200) ORDER BY id",me.id,id,id,me.id)})}
-if(action==='home'){const m=await member();return json({me:me?Object.fromEntries(pub.split(',').map(k=>[k,me[k]])):null,membership:m,threads:await all(`SELECT t.*,${identity},${votes} FROM threads t JOIN users u ON u.id=t.uid WHERE aid=0 OR aid=? OR ?=1 ORDER BY pinned DESC,t.id DESC LIMIT 200`,me?.id||0,m?.aid||-1,admin?1:0),alliances:await all(`SELECT a.*,u.name leaderName,COALESCE((SELECT color FROM alliance_styles WHERE aid=a.id),'#d6b66e') color FROM alliances a JOIN users u ON u.id=a.leader`),diplomacy:await all('SELECT * FROM diplomacy'),users:await all(`SELECT ${pub},(SELECT image FROM member_banners WHERE uid=users.id) banner,(SELECT a.name FROM membership m JOIN alliances a ON a.id=m.aid WHERE m.uid=users.id AND m.status='active') alliance_name,(SELECT COALESCE(c.color,'#d6b66e') FROM membership m JOIN alliances a ON a.id=m.aid LEFT JOIN alliance_styles c ON c.aid=a.id WHERE m.uid=users.id AND m.status='active') alliance_color,(SELECT m.aid FROM membership m WHERE m.uid=users.id AND m.status='active') alliance_id,(SELECT bounty FROM mc_stats WHERE username=lower(users.mc_name)) bounty,(SELECT online FROM mc_stats WHERE username=lower(users.mc_name) AND updated>unixepoch()-150) online,(SELECT updated FROM mc_stats WHERE username=lower(users.mc_name)) synced FROM users WHERE status='active' ORDER BY bounty DESC,name LIMIT 500`),cats})}
-if(action==='thread'){const t=await one(`SELECT t.*,${identity},${votes} FROM threads t JOIN users u ON u.id=t.uid WHERE t.id=?`,me?.id||0,Number(url.searchParams.get('id')));await canThread(t);return json({thread:t,replies:await all(`SELECT r.*,(SELECT parent_id FROM comment_links WHERE reply_id=r.id) parent_id,${identity} FROM replies r JOIN users u ON u.id=r.uid WHERE tid=? ORDER BY r.id LIMIT 500`,t.id)})}
+if(action==='home'){const m=await member();return json({blocked:me?(await all('SELECT other FROM privacy_blocks WHERE uid=?',me.id)).map(x=>x.other):[],me:me?Object.fromEntries(pub.split(',').map(k=>[k,me[k]])):null,membership:m,threads:await all(`SELECT t.*,${identity},${votes} FROM threads t LEFT JOIN users u ON u.id=t.uid WHERE aid=0 OR aid=? OR ?=1 ORDER BY pinned DESC,t.id DESC LIMIT 200`,me?.id||0,m?.aid||-1,admin?1:0),alliances:await all(`SELECT a.*,u.name leaderName,COALESCE((SELECT color FROM alliance_styles WHERE aid=a.id),'#d6b66e') color FROM alliances a JOIN users u ON u.id=a.leader`),diplomacy:await all('SELECT * FROM diplomacy'),users:await all(`SELECT ${pub},(SELECT image FROM member_banners WHERE uid=users.id) banner,(SELECT a.name FROM membership m JOIN alliances a ON a.id=m.aid WHERE m.uid=users.id AND m.status='active') alliance_name,(SELECT COALESCE(c.color,'#d6b66e') FROM membership m JOIN alliances a ON a.id=m.aid LEFT JOIN alliance_styles c ON c.aid=a.id WHERE m.uid=users.id AND m.status='active') alliance_color,(SELECT m.aid FROM membership m WHERE m.uid=users.id AND m.status='active') alliance_id,(SELECT bounty FROM mc_stats WHERE username=lower(users.mc_name)) bounty,(SELECT online FROM mc_stats WHERE username=lower(users.mc_name) AND updated>unixepoch()-150) online,(SELECT updated FROM mc_stats WHERE username=lower(users.mc_name)) synced FROM users WHERE status='active' ORDER BY bounty DESC,name LIMIT 500`),cats})}
+if(action==='thread'){const t=await one(`SELECT t.*,${identity},${votes} FROM threads t LEFT JOIN users u ON u.id=t.uid WHERE t.id=?`,me?.id||0,Number(url.searchParams.get('id')));await canThread(t);return json({thread:t,replies:await all(`SELECT r.*,(SELECT parent_id FROM comment_links WHERE reply_id=r.id) parent_id,${identity} FROM replies r LEFT JOIN users u ON u.id=r.uid WHERE tid=? ORDER BY r.id LIMIT 500`,t.id)})}
 if(action==='messages'){auth();return json(await all('SELECT m.*,s.name senderName,u.name recipientName,s.avatar,s.frame,s.addon,s.color,s.ring,s.role FROM messages m JOIN users s ON s.id=m.sender JOIN users u ON u.id=m.recipient WHERE m.id IN (SELECT MAX(id) FROM messages WHERE sender=? OR recipient=? GROUP BY CASE WHEN sender=? THEN recipient ELSE sender END) ORDER BY m.id DESC',me.id,me.id,me.id))}
 if(action==='alliance'){const id=Number(url.searchParams.get('id'));const a=await one(`SELECT a.*,COALESCE((SELECT color FROM alliance_styles WHERE aid=a.id),'#d6b66e') color FROM alliances a WHERE a.id=?`,id);if(!a)fail('Not found',404);return json({alliance:a,members:await all("SELECT u.id,u.name,m.status,m.rank FROM membership m JOIN users u ON u.id=m.uid WHERE aid=? AND (m.status='active' OR ?=1)",id,admin||me?.id===a.leader?1:0)})}
 if(action==='admin'){staff();return json({users:await all('SELECT id,name,role,status FROM users ORDER BY id'),reports:await all('SELECT * FROM reports ORDER BY id DESC')})}fail('Unknown action',404)}
 if(r.method!=='POST')fail('Method not allowed',405);
 if(action==='upload'){auth();const f=(await r.formData()).get('image');if(!f||f.size>900000||!['image/png','image/jpeg','image/webp','image/gif'].includes(f.type))fail('PNG/JPEG/WebP/GIF, max 900 KB');const data=new Uint8Array(await f.arrayBuffer());const ok=(f.type==='image/png'&&data[0]===137&&data[1]===80)||(f.type==='image/jpeg'&&data[0]===255&&data[1]===216)||(f.type==='image/gif'&&String.fromCharCode(...data.slice(0,3))==='GIF')||(f.type==='image/webp'&&String.fromCharCode(...data.slice(8,12))==='WEBP');if(!ok)fail('Invalid image');const id=random();await run('INSERT INTO images VALUES(?,?,?,?)',id,me.id,f.type,data);return json({id})}
 const raw=await r.text();if(raw.length>25000)fail('Request too large',413);let b;try{b=JSON.parse(raw)}catch{fail('Invalid JSON')};if(!b||typeof b!=='object'||Array.isArray(b))fail('Invalid request');
-if(action==='application'){const key=await digest((r.headers.get('CF-Connecting-IP')||'unknown')+':application');await run('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END,expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',key,Date.now()+3600000,Date.now(),Date.now());if((await one('SELECT count FROM attempts WHERE key=?',key)).count>5)fail('Too many applications. Try again later.',429);
+if(action==='application'){await run('DELETE FROM attempts WHERE expires<?',Date.now());const key=await digest((r.headers.get('CF-Connecting-IP')||'unknown')+':application');await run('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END,expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',key,Date.now()+3600000,Date.now(),Date.now());if((await one('SELECT count FROM attempts WHERE key=?',key)).count>5)fail('Too many applications. Try again later.',429);
 const mc=clean(b.mc_name,40),tz=clean(b.timezone,100),activity=clean(b.activity,300),method=clean(b.method,20),contact=clean(b.contact,200),social=clean(b.social,60),body=clean(b.body,5000);
 if(!/^[A-Za-z0-9_]{3,16}$/.test(mc)||!tz||!activity||!['Discord','Email','Other'].includes(method)||!contact||!body||b.consent!==true||(method==='Email'&&!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contact))||(method==='Other'&&!social))fail('Please complete every required field with valid contact details.');
 await run('INSERT INTO applications(mc_name,timezone,activity,method,contact,social,body) VALUES(?,?,?,?,?,?,?)',mc,tz,activity,method,contact,method==='Other'?social:'',body);return json({ok:true},201)}
 const name=clean(b.name,24), password=String(b.password||'');
 const image=async()=>{if(!b.image)return '';if(!await one('SELECT id FROM images WHERE id=? AND uid=?',b.image,me.id))fail('Invalid image');return b.image};
 if(['register','login','recover','bootstrap'].includes(action)){const key=await digest((r.headers.get('CF-Connecting-IP')||'unknown')+':'+action);await run('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END,expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',key,Date.now()+900000,Date.now(),Date.now());if((await one('SELECT count FROM attempts WHERE key=?',key)).count>8)fail('Try again in 15 minutes',429)}
-if(action==='register'||action==='bootstrap'){if(!/^[A-Za-z0-9_]{3,24}$/.test(name)||password.length<12||password.length>128)fail('Username 3–24 letters/numbers/underscore; password 12–128 characters');const boot=action==='bootstrap';if(boot&&(!env.FORUM_SETUP_SECRET||b.secret!==env.FORUM_SETUP_SECRET||name!=='JayTsaa'))fail('Invalid setup secret',403);if(!boot&&name.toLowerCase()==='jaytsaa')fail('Reserved username');stage='account lookup';if(await one('SELECT id FROM users WHERE name=?',name))fail('Username already exists',409);const recovery=random();stage='password hashing';const hashed=await hash(password);stage='account insertion';await run('INSERT INTO users(name,password,recovery,role,status) VALUES(?,?,?,?,?)',name,hashed,await digest(recovery),boot?'admin':'member',boot?'active':'pending');return json({recovery,pending:!boot})}
-if(action==='login'){const u=await one('SELECT * FROM users WHERE name=?',name);if(password.length>128||!u||!await verify(password,u.password))fail('Invalid credentials',401);if(u.status!=='active')fail('Account awaiting approval or suspended',403);const t=random();await run('INSERT INTO sessions VALUES(?,?,?)',await digest(t),u.id,Date.now()+604800000);return json({ok:true},200,{'Set-Cookie':`relict_session=${t}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`})}
+if(action==='register'||action==='bootstrap'){if(!/^[A-Za-z0-9_]{3,24}$/.test(name)||password.length<12||password.length>128)fail('Username 3–24 letters/numbers/underscore; password 12–128 characters');const boot=action==='bootstrap';if(!boot&&b.rules!==true)fail('Please accept the community terms');if(boot&&(!env.FORUM_SETUP_SECRET||b.secret!==env.FORUM_SETUP_SECRET||name!=='JayTsaa'))fail('Invalid setup secret',403);if(!boot&&name.toLowerCase()==='jaytsaa')fail('Reserved username');stage='account lookup';if(await one('SELECT id FROM users WHERE name=?',name))fail('Username already exists',409);const recovery=random();stage='password hashing';const hashed=await hash(password);stage='account insertion';const create=q('INSERT INTO users(name,password,recovery,role,status) VALUES(?,?,?,?,?)',name,hashed,await digest(recovery),boot?'admin':'member',boot?'active':'pending');
+if(boot)await create.run();else await db.batch([create,q("INSERT OR REPLACE INTO forum_acceptance(uid,version) SELECT id,'15' FROM users WHERE name=?",name)]);return json({recovery,pending:!boot})}
+if(action==='login'){await db.batch([q('DELETE FROM attempts WHERE expires<?',Date.now()),q('DELETE FROM sessions WHERE expires<?',Date.now())]);const u=await one('SELECT * FROM users WHERE name=?',name);if(password.length>128||!u||!await verify(password,u.password))fail('Invalid credentials',401);if(u.status!=='active')fail('Account awaiting approval or suspended',403);const t=random();await run('INSERT INTO sessions VALUES(?,?,?)',await digest(t),u.id,Date.now()+604800000);return json({ok:true},200,{'Set-Cookie':`relict_session=${t}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=604800`})}
 if(action==='recover'){const u=await one('SELECT * FROM users WHERE name=?',name);if(!u||await digest(String(b.recovery))!==u.recovery||password.length<12||password.length>128)fail('Invalid recovery details');const recovery=random();await db.batch([q('UPDATE users SET password=?,recovery=? WHERE id=?',await hash(password),await digest(recovery),u.id),q('DELETE FROM sessions WHERE uid=?',u.id)]);return json({recovery})}
 auth();
+if(['block','profileReport','roomInvite','message','otherSessions','changePassword','exportMine','eraseMine'].includes(action)){
+ await ensureBanners(db);
+ const id=me.id;
+ if(action==='block'||action==='profileReport'){
+  const other=Number(b.id);
+  if(other===id||!await one("SELECT id FROM users WHERE id=? AND status='active'",other))fail('Member unavailable');
+  if(action==='profileReport'){
+   if(!clean(b.body))fail('Add a reason');
+   await run("INSERT INTO reports(uid,kind,target,reason) VALUES(?,'profile',?,?)",id,other,clean(b.body,500));
+  }else if(b.enabled===true)await run('INSERT OR IGNORE INTO privacy_blocks(uid,other) VALUES(?,?)',id,other);
+  else if(b.enabled===false)await run('DELETE FROM privacy_blocks WHERE uid=? AND other=?',id,other);
+  else fail('Choose block or unblock');
+  return json({ok:true});
+ }
+ if(action==='message'||action==='roomInvite'){
+  const other=Number(action==='message'?b.id:b.uid);
+  if(await one('SELECT 1 FROM privacy_blocks WHERE (uid=? AND other=?) OR (uid=? AND other=?)',id,other,other,id))fail('Contact unavailable',403);
+ }else if(action==='otherSessions'){
+  await run('DELETE FROM sessions WHERE uid=? AND token<>?',id,await digest(token));return json({ok:true});
+ }else{
+  const key=await digest('sensitive:'+id);
+  await run('INSERT INTO attempts VALUES(?,1,?) ON CONFLICT(key) DO UPDATE SET count=CASE WHEN expires<? THEN 1 ELSE count+1 END,expires=CASE WHEN expires<? THEN excluded.expires ELSE expires END',key,Date.now()+900000,Date.now(),Date.now());
+  if((await one('SELECT count FROM attempts WHERE key=?',key)).count>8)fail('Try again in 15 minutes',429);
+  if(!password||password.length>128||!await verify(password,me.password))fail('Check your current password',403);
+  await run('DELETE FROM attempts WHERE key=?',key);
+  if(action==='exportMine'){
+   const data={created:new Date().toISOString(),account:await one('SELECT '+pub+',status FROM users WHERE id=?',id)};
+   for(const [field,query] of Object.entries({
+    posts:'SELECT * FROM threads WHERE uid=?',comments:'SELECT * FROM replies WHERE uid=?',votes:'SELECT * FROM likes WHERE uid=?',
+    sent:'SELECT * FROM messages WHERE sender=?',roomPosts:'SELECT * FROM chat_room_messages WHERE uid=?',
+    rooms:'SELECT * FROM chat_room_members WHERE uid=?',ownedRooms:'SELECT * FROM chat_rooms WHERE owner=?',
+    membership:'SELECT * FROM membership WHERE uid=?',markers:'SELECT * FROM atlas_marks WHERE uid=?',reports:'SELECT * FROM reports WHERE uid=?',
+    blocks:'SELECT other FROM privacy_blocks WHERE uid=?',sessions:'SELECT expires FROM sessions WHERE uid=?',banner:'SELECT image FROM member_banners WHERE uid=?',
+    uploads:'SELECT id,mime FROM images WHERE uid=?',terms:'SELECT version,accepted FROM forum_acceptance WHERE uid=?'
+   }))data[field]=await all(query,id);
+   return json(data);
+  }
+  const exit=()=>json({ok:true},200,{'Set-Cookie':'relict_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict'});
+  if(action==='changePassword'){
+   if(typeof b.next!=='string'||b.next.length<12||b.next.length>128||b.next===password)fail('Choose a different password with 12–128 characters');
+   await db.batch([q('UPDATE users SET password=? WHERE id=?',await hash(b.next),id),q('DELETE FROM sessions WHERE uid=?',id)]);return exit();
+  }
+  if(admin||b.confirm!==me.name)fail('Check the username. Admin accounts require manual handover.',403);
+  if(await one('SELECT 1 FROM alliances WHERE leader=? UNION ALL SELECT 1 FROM chat_rooms WHERE owner=?',id,id))fail('Arrange a handover with the administrator first. You still own a room or alliance.',409);
+  const sqls=[
+   "DELETE FROM reports WHERE uid=? OR (kind='profile' AND target=?)",
+   "DELETE FROM privacy_blocks WHERE uid=? OR other=?",
+   "DELETE FROM messages WHERE sender=? OR recipient=?",
+   "UPDATE threads SET uid=NULL,title='[removed]',body='[removed]',image='' WHERE uid=?",
+   "UPDATE replies SET uid=NULL,body='[removed]',image='' WHERE uid=?",
+   ...['likes','atlas_marks','membership','chat_room_members','chat_room_messages','member_banners','images','sessions','forum_acceptance'].map(t=>'DELETE FROM '+t+' WHERE uid=?'),
+   "DELETE FROM users WHERE id=?"
+  ];
+  await db.batch(sqls.map(s=>q(s,...Array(s.split('?').length-1).fill(id))));
+  return exit();
+ }
+}
+
 if(action==='logout'){await run('DELETE FROM sessions WHERE token=?',await digest(token));return json({ok:true},200,{'Set-Cookie':'relict_session=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict'})}
 if(action==='applicationStatus'){owner();if(!['new','reviewed','accepted','declined'].includes(b.status))fail('Invalid status');await run('UPDATE applications SET status=? WHERE id=?',b.status,Number(b.id))}
 else if(action==='applicationDelete'){owner();await run('DELETE FROM applications WHERE id=?',Number(b.id))}

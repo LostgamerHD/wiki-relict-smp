@@ -2,7 +2,7 @@ const $=id=>document.getElementById(id);
 if($('menu'))$('menu').onclick=()=>{$('menu').setAttribute('aria-expanded',String($('nav').classList.toggle('open')))};document.addEventListener('click',e=>{for(const d of document.querySelectorAll('.nav-dropdown[open]'))if(!d.contains(e.target))d.open=false});document.addEventListener('keydown',e=>{if(e.key==='Escape'){for(const d of document.querySelectorAll('.nav-dropdown[open]')){d.open=false;d.querySelector('summary').focus()}if($('nav')?.classList.contains('open')){$('nav').classList.remove('open');$('menu').setAttribute('aria-expanded','false')}}});
 if($('reroll'))$('reroll').onclick=()=>{$('roll-result').textContent='Preview only: Ring of '+ringData[Math.floor(Math.random()*7)].name};
 
-if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('reaper._.weaver');$('copy-status').textContent='Copied!'}catch{$('copy-status').textContent='Copy manually: reaper._.weaver'}};
+if($('copy'))$('copy').onclick=async()=>{try{await navigator.clipboard.writeText('relict._.dev');$('copy-status').textContent='Copied!'}catch{$('copy-status').textContent='Copy manually: relict._.dev'}};
 
 let audioOn=false,ctx;function playChime(){if(!audioOn)return;try{ctx=ctx||new (window.AudioContext||window.webkitAudioContext)();ctx.resume();const o=ctx.createOscillator(),g=ctx.createGain();o.type='triangle';o.frequency.setValueAtTime(660,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(440,ctx.currentTime+.12);g.gain.setValueAtTime(.055,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.16);o.connect(g);g.connect(ctx.destination);o.start();o.stop(ctx.currentTime+.17)}catch{}}
 // Original synthesized sound cues, inspired by workspace SoundEvents.
