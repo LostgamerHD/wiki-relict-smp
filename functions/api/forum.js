@@ -136,9 +136,19 @@ if(action==='saveFrame'){
  const d=b.design;
  if(d===null){await db.batch([q("UPDATE users SET frame='Classic' WHERE id=? AND frame='Custom'",me.id),q('DELETE FROM custom_frames WHERE uid=?',me.id)]);return json({ok:true})}
  const c=v=>typeof v==='string'&&/^#[a-f0-9]{6}$/i.test(v);
- if(!d||!['Square','Round','Shield','Octagon','Diamond','Crown','Spiked','Heart'].includes(d.shape)||!c(d.main)||!c(d.trim)||![3,5,7,9].includes(d.thickness)||!['Solid','Double','Split'].includes(d.finish)||!['None','Star','Crown','Cross','Heart','Moon','Diamond','Rune','Sword'].includes(d.motif))fail('Invalid frame design');
- const {shape,main,trim,thickness,finish,motif}=d;
- await run('INSERT INTO custom_frames(uid,design) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET design=excluded.design',me.id,JSON.stringify({shape,main,trim,thickness,finish,motif}));
+ if(!d||!['Square','Round','Shield','Octagon','Diamond','Crown','Spiked','Heart'].includes(d.shape)||!c(d.main)||!c(d.trim)||![3,5,7,9].includes(d.thickness)||!['Solid','Double','Split'].includes(d.finish))fail('Invalid frame design');
+ const motifs=['None','Star','Crown','Cross','Heart','Moon','Diamond','Rune','Sword'];
+ const {shape,main,trim,thickness,finish}=d;
+ const design={shape,main,trim,thickness,finish};
+ if(Object.hasOwn(d,'emblems')){
+  const between=(v,min,max)=>Number.isInteger(v)&&v>=min&&v<=max;
+  if(!Array.isArray(d.emblems)||d.emblems.length>2||!d.emblems.every(e=>e&&motifs.includes(e.motif)&&between(e.x,0,100)&&between(e.y,0,100)&&between(e.size,10,40)))fail('Invalid emblem design');
+  design.emblems=d.emblems.map(({motif,x,y,size})=>({motif,x,y,size}));
+ }else{
+  if(!motifs.includes(d.motif))fail('Invalid frame design');
+  design.motif=d.motif;
+ }
+ await run('INSERT INTO custom_frames(uid,design) VALUES(?,?) ON CONFLICT(uid) DO UPDATE SET design=excluded.design',me.id,JSON.stringify(design));
  return json({ok:true});
 }
 if(action==='saveWax'){

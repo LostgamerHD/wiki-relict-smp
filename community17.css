@@ -37,7 +37,17 @@
 .avatar-wrap[data-frame=Custom][data-finish=Double] .avatar-rim .favatar,.avatar-wrap[data-frame=Custom][data-finish=Double] .avatar-placeholder{outline:2px solid var(--custom-trim)}
 .avatar-wrap[data-frame=Custom][data-finish=Split] .avatar-rim{background:linear-gradient(135deg,var(--custom-main) 50%,var(--custom-trim) 50%)}
 
-.avatar-wrap[data-frame=Custom]:after{content:attr(data-motif);position:absolute;top:-2px;left:50%;transform:translateX(-50%);color:var(--custom-trim);font-size:15px;line-height:1;text-shadow:0 1px 3px #10091b;pointer-events:none}
+/* Emblem coordinates refer to the unscaled portrait bounds. Sizes are percentages of its width. */
+.avatar-wrap[data-frame=Custom] .frame-emblem{position:absolute;transform:translate(-50%,-50%);font-size:calc(var(--emblem-size,18)*var(--emblem-unit,.84px));line-height:1;color:var(--custom-trim);text-shadow:0 1px 3px #10091b;pointer-events:none;z-index:2;white-space:nowrap}
+.reddit-content .avatar-wrap,.chat-message .avatar-wrap{--emblem-unit:.54px}
+.frame-emblem-editor{border:1px solid #554263;border-radius:6px;min-width:0;margin:16px 0 0;padding:12px;display:grid;gap:12px}
+.frame-emblem-editor legend{padding:0 6px;color:#edce95;font-weight:600}
+.frame-emblem-editor .emblem-range>span{display:flex;justify-content:space-between;gap:6px;align-items:baseline}
+.frame-emblem-editor output{font-variant-numeric:tabular-nums;color:#d9c4ef}
+.frame-emblem-editor input[type=range]{width:100%;min-width:0;padding:0;accent-color:#c5a475;cursor:ew-resize}
+.frame-emblem-editor input:disabled{opacity:.45;cursor:default}
+@media(min-width:761px){.frame-studio>.fpanel:first-child{position:sticky;top:125px}}
+
 @media(max-width:760px){.community-layout{grid-template-columns:minmax(0,1fr)!important}#forum-nav{display:grid;overflow:visible;position:static;max-height:none;gap:9px}#forum-nav .forum-nav-group{display:grid}#forum-nav .forum-nav-group small{display:block}#forum-nav button{white-space:normal}.forum-toggle{top:68px}.frame-studio{grid-template-columns:minmax(0,1fr)}}
 .companion .soul-dialog:not([hidden]){animation:soul-speech .24s ease-out both}
 .companion .soul-dialog .soul-next{padding:5px 8px;margin-top:8px;color:#eacb9a;border:1px solid #78658f;border-radius:4px;font-size:.81rem}

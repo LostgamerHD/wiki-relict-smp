@@ -204,6 +204,12 @@ const frameShapes={
  Heart:'polygon(50% 17%,72% 0,90% 8%,100% 30%,92% 56%,50% 100%,8% 56%,0 30%,10% 8%,28% 0)'
 };
 const frameMotifs={None:'',Star:'✦',Crown:'♛',Cross:'✚',Heart:'♥',Moon:'☾',Diamond:'◆',Rune:'ᛟ',Sword:'⚔'};
+// V17 single-emblem designs are interpreted without changing the saved record.
+const defaultEmblem=(index,motif='None')=>({motif,x:50,y:index===0?7:93,size:18});
+function frameEmblems(design){
+ const layers=Array.isArray(design.emblems)?design.emblems:[defaultEmblem(0,design.motif||'None')];
+ return [0,1].map(i=>({...defaultEmblem(i),...layers[i]}));
+}
 function customFrame(w,f,raw){
  if(!raw)return;
  const d=typeof raw==='string'?JSON.parse(raw):raw;
@@ -211,11 +217,16 @@ function customFrame(w,f,raw){
  w.style.setProperty('--custom-main',d.main);w.style.setProperty('--custom-trim',d.trim);
  w.style.setProperty('--custom-thickness',d.thickness+'px');
  w.style.setProperty('--inner',d.shape==='Round'?'circle(50%)':d.shape==='Diamond'?'polygon(50% 0,100% 50%,50% 100%,0 50%)':'none');
- w.dataset.finish=d.finish;w.dataset.motif=frameMotifs[d.motif]||'';
+ w.dataset.finish=d.finish;
+ for(const emblem of frameEmblems(d)){
+  const glyph=frameMotifs[emblem.motif];if(!glyph)continue;
+  const n=el('span',glyph,w);n.className='frame-emblem';n.setAttribute('aria-hidden','true');
+  n.style.left=emblem.x+'%';n.style.top=emblem.y+'%';n.style.setProperty('--emblem-size',emblem.size);
+ }
 }
 function frameStudio(){
  const saved=data.frameDesign,original=saved?JSON.parse(saved):{shape:'Shield',main:'#bd637f',trim:'#f1d398',thickness:5,finish:'Double',motif:'Crown'};
- let d={...original};
+ let d={...original,emblems:frameEmblems(original)};delete d.motif;
  el('h2','Avatar frame editor',root);
  const grid=el('div',null,root);grid.className='frame-studio';
  const preview=panel(grid),form=panel(grid);const spot=el('div',null,preview);spot.className='frame-preview';
@@ -225,7 +236,30 @@ function frameStudio(){
  if(options){for(const v of options)el('option',v,n).value=v}else n.type='color';
  n.value=d[key];n.addEventListener('input',()=>{d[key]=key==='thickness'?Number(n.value):n.value;draw()})
  }
- field('Shape','shape',Object.keys(frameShapes));field('Main color','main');field('Accent color','trim');field('Border thickness','thickness',[3,5,7,9]);field('Border style','finish',['Solid','Double','Split']);field('Emblem','motif',Object.keys(frameMotifs));
+ field('Shape','shape',Object.keys(frameShapes));field('Main color','main');field('Accent color','trim');field('Border thickness','thickness',[3,5,7,9]);field('Border style','finish',['Solid','Double','Split']);
+ for(let i=0;i<2;i++){
+  const group=el('fieldset',null,form);group.className='frame-emblem-editor';el('legend','Emblem '+(i+1),group);
+  const label=el('label','Symbol',group),select=el('select',null,label);
+  select.setAttribute('aria-label','Emblem '+(i+1)+' symbol');
+  for(const [name,glyph] of Object.entries(frameMotifs))el('option',glyph?glyph+'  '+name:'None',select).value=name;
+  select.value=d.emblems[i].motif;
+  const sliders=[];
+  function slider(title,key,min,max){
+   const row=el('label',null,group);row.className='emblem-range';
+   const head=el('span',title,row),value=el('output',d.emblems[i][key]+'%',head);
+   const input=el('input',null,row);input.type='range';input.min=min;input.max=max;input.step=1;input.value=d.emblems[i][key];
+   input.setAttribute('aria-label','Emblem '+(i+1)+' '+title);
+   input.addEventListener('input',()=>{d.emblems[i][key]=Number(input.value);value.textContent=input.value+'%';draw()});
+   sliders.push({input,value,key});
+  }
+  slider('Size','size',10,40);
+  slider('Horizontal position','x',0,100);
+  slider('Vertical position','y',0,100);
+  function enable(){for(const {input} of sliders)input.disabled=select.value==='None'}
+  select.addEventListener('change',()=>{d.emblems[i].motif=select.value;enable();draw()});
+  btn(group,'Reset placement',()=>{Object.assign(d.emblems[i],defaultEmblem(i,select.value));for(const {input,value,key} of sliders){input.value=d.emblems[i][key];value.textContent=input.value+'%'}draw()});
+  enable();
+ }
  btn(preview,'Save custom frame',async()=>{await api('saveFrame',{design:d});await refresh();status.textContent='Frame saved. Select Custom avatar frame in My profile.'}).className='primary-action';
  btn(preview,'My profile',()=>go('profile'));
  if(saved)btn(preview,'Delete custom frame',async()=>{if(confirm('Delete your custom frame? Your profile will return to Classic if it is equipped.'))await act('saveFrame',{design:null})});

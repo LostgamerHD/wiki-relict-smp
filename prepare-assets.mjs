@@ -14,7 +14,7 @@ for(const name of readdirSync('public').filter(n=>n.endsWith('.html'))){
  const path='public/'+name;
  let html=readFileSync(path,'utf8');
  html=html.replace(/src="\/?script\.js(?:\?[^"]*)?"/g,'src="/script.js?v=17"');
- if(!html.includes('/community17.css'))html=html.replace('</head>','<link rel="stylesheet" href="/community17.css?v=17"></head>');
+ if(!html.includes('/community17.css'))html=html.replace('</head>','<link rel="stylesheet" href="/community17.css?v=17.1"></head>');
  if(name==='legal.html'&&!html.includes('Avatar-Rahmen werden')){
   html=html.replace('<h3>Wachssiegel und Lesestand</h3>','<h3>Wachssiegel und Lesestand</h3><p>Gespeicherte Avatar-Rahmen werden deinem Konto zugeordnet und bei Auswahl öffentlich angezeigt. Du kannst deinen Entwurf im Editor löschen. Saved avatar frame designs are linked to your account and publicly displayed when equipped. You can delete the design in the editor.</p>');
  }
